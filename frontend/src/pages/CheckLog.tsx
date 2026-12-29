@@ -27,7 +27,7 @@ export function CheckLog() {
       <PageTitle>AI check log</PageTitle>
       <div className="max-w-[80ch] space-y-3">
         <p>
-          Every AI answer is checked before you see it: the label must be an allowed one, every quoted phrase must appear
+          Each item is read twice, in separate requests that don’t see each other’s answer. Every AI answer is checked before you see it: the label must be an allowed one, every quoted phrase must appear
           word for word in the item’s own record, and the reason may not add a number or discuss who pays, cost or legal
           responsibility. A rejected answer is retried once. All answers are kept here exactly as they were returned.
         </p>
@@ -51,7 +51,7 @@ export function CheckLog() {
               <h2 className="font-serif text-[1.15rem] font-semibold">{a.room}, {a.item}</h2>
               <p className={a.outcome === 'PASSED' ? '' : 'font-semibold text-alarm'}>{RESULT[a.outcome]}</p>
               <p className="text-[0.95rem] text-soft">
-                Item {a.itemNumber}, answer {a.number}. {a.model}. {dateTime(a.createdAt)}
+                Item {a.itemNumber}, reading {a.reading}, answer {a.number}. {a.model}. {dateTime(a.createdAt)}
                 {!a.current && '. Replaced by a later entry or answer.'}
               </p>
             </div>

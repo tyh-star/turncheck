@@ -2,7 +2,8 @@ export type Outcome = 'WORSE' | 'SAME' | 'BETTER' | 'CANNOT_COMPARE'
 export type Label = 'NORMAL_WEAR' | 'DAMAGE' | 'MAINTENANCE'
 export type FinalLabel = Label | 'NO_NEW_ISSUE'
 export type EntryStatus = 'NOT_ENTERED' | 'RECORDED' | 'COULD_NOT_CHECK'
-export type SuggestionStatus = 'SUGGESTED' | 'REPEATS_EXISTING' | 'NO_SUGGESTION'
+export type SuggestionStatus = 'SUGGESTED' | 'REPEATS_EXISTING' | 'READINGS_DIFFER' | 'NO_SUGGESTION' | 'READING_FAILED'
+export type ReadingStatus = 'LABEL' | 'NOTHING_NEW' | 'REJECTED' | 'FAILED'
 export type PhotoDate = 'MOVE_IN' | 'MOVE_OUT'
 
 export interface Photo {
@@ -14,12 +15,21 @@ export interface Photo {
 export interface Suggestion {
   id: number
   status: SuggestionStatus
+  /** The label both readings gave, or null when there is nothing to suggest. */
+  label: Label | null
+  message: string | null
+  model: string
+  createdAt: string
+  readings: Reading[]
+}
+
+export interface Reading {
+  number: number
+  status: ReadingStatus
   label: Label | null
   reason: string | null
   quotes: string[]
   message: string | null
-  model: string
-  createdAt: string
   rejectedAnswers: number
 }
 
@@ -87,6 +97,7 @@ export interface LoggedAttempt {
   room: string
   item: string
   job: 'LABEL_WORSE_ITEM' | 'COMPARE_NOTES'
+  reading: number
   number: number
   outcome: 'PASSED' | 'REJECTED' | 'CALL_FAILED'
   rawOutput: string

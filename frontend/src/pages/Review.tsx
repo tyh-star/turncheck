@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
-import { Highlighted, NoteText } from '../parts/NoteText'
+import { hasQuote, Highlighted, NoteText } from '../parts/NoteText'
 import { PhotoRow } from '../parts/Photos'
 import { allItems, useAction, useInspection } from '../state'
-import type { FinalLabel, Item, Label } from '../types'
+import type { FinalLabel, Item, Label, Reading } from '../types'
 import { count, dateTime, LABEL_MEANINGS, LABEL_WORDS, NOTICE, whyNotCompared } from '../words'
 
 const LABELS: Label[] = ['NORMAL_WEAR', 'DAMAGE', 'MAINTENANCE']
@@ -120,8 +120,16 @@ function ShortList({ title, items }: { title: string; items: Item[] }) {
   )
 }
 
+/** The first reading's words, once both readings agree. A split shows each reading's own words beside its answer. */
+function agreedQuotes(item: Item): string[] | undefined {
+  const { suggestion } = item
+  const agreed = suggestion?.status === 'SUGGESTED' || suggestion?.status === 'REPEATS_EXISTING'
+  return agreed ? suggestion.readings[0].quotes : undefined
+}
+
 function Record({ item }: { item: Item }) {
-  const quotes = item.suggestion?.quotes
+  const quotes = agreedQuotes(item)
+  const split = item.suggestion?.status === 'READINGS_DIFFER'
   return (
     <article aria-labelledby={`item-${item.id}`} className="grid gap-x-8 gap-y-4 border-b border-rule py-6 lg:grid-cols-[1fr_1fr_350px]">
       <header className="lg:col-span-3">
@@ -139,7 +147,8 @@ function Record({ item }: { item: Item }) {
       <Side title="Move-out" note={<NoteText text={item.outNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_OUT" size="h-32" />}>
         <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
       </Side>
-      <div className="lg:border-l lg:border-rule lg:pl-6">
+      {split && <SplitReadings item={item} />}
+      <div className={`lg:border-l lg:border-rule lg:pl-6 ${split ? 'lg:col-start-3 lg:row-span-2 lg:row-start-2' : ''}`}>
         {item.needsDecision ? <Decide item={item} />
           : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
           : item.outcome === 'BETTER' ? <p><strong>Got better.</strong> No label needed.</p>
@@ -151,7 +160,48 @@ function Record({ item }: { item: Item }) {
 
 function Age({ item }: { item: Item }) {
   if (!item.age) return <>not given</>
-  return <Highlighted text={item.age} quotes={item.suggestion?.quotes} />
+  return <Highlighted text={item.age} quotes={agreedQuotes(item)} />
+}
+
+function SplitReadings({ item }: { item: Item }) {
+  const { readings, message } = item.suggestion!
+  const valid = readings.filter((r) => r.label !== null || r.status === 'NOTHING_NEW')
+  return (
+    <section aria-label={`Two readings of ${item.name}`} className="border-t border-ink pt-3 lg:col-span-2 lg:col-start-1 lg:row-start-3">
+      <h4 className="font-semibold">Readings differ: your call</h4>
+      <p className="text-[0.95rem] text-soft">
+        {message}
+        {valid.length < readings.length && <> <a className="text-pen underline" href="#/check-log">See the rejected answers</a></>}
+      </p>
+      <div className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+        {valid.map((reading) => <OneReading key={reading.number} item={item} reading={reading} />)}
+      </div>
+    </section>
+  )
+}
+
+function OneReading({ item, reading }: { item: Item; reading: Reading }) {
+  const sources = [
+    { name: 'Move-out note', text: item.outNote },
+    { name: 'Move-in note', text: item.inNote },
+    { name: 'Age at move-in', text: item.age },
+  ].filter((s) => hasQuote(s.text, reading.quotes))
+  return (
+    <div className="space-y-2">
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">Reading {reading.number}</span>
+        {reading.label ? <LabelTag label={reading.label} by="ai" /> : <span className="font-semibold">Nothing new in the note</span>}
+      </p>
+      {item.outcome === 'SAME' && reading.label && <p className="text-[0.95rem]">Same rating, new issue</p>}
+      <p>{reading.reason}</p>
+      {sources.map((s) => (
+        <div key={s.name}>
+          <p className="text-[0.92rem] text-soft">{s.name}</p>
+          <NoteText text={s.text} quotes={reading.quotes} />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 function Side({ title, note, photos, children }: { title: string; note: ReactNode; photos: ReactNode; children: ReactNode }) {
@@ -244,6 +294,7 @@ function howDecided(item: Item): string {
   if (aiStatus === 'REPEATS_EXISTING') {
     return finalLabel === 'NO_NEW_ISSUE' ? 'Confirmed by you.' : 'Changed by you from no new issue.'
   }
+  if (aiStatus === 'READINGS_DIFFER') return 'Chosen by you. The two readings differed.'
   return 'Chosen by you without a suggestion.'
 }
 
@@ -254,15 +305,21 @@ function SuggestionText({ item }: { item: Item }) {
   if (!suggestion) {
     return view.ai.available ? <p className="text-soft">{view.ai.running ? 'Waiting for a suggestion…' : 'No suggestion yet.'}</p> : null
   }
-  if (suggestion.status === 'NO_SUGGESTION') {
+  if (suggestion.status === 'READINGS_DIFFER') {
+    return <p className="border-l-4 border-ink pl-3 font-semibold">Readings differ: your call</p>
+  }
+  const [first, second] = suggestion.readings
+  const rejected = suggestion.readings.reduce((sum, r) => sum + r.rejectedAnswers, 0)
+  if (suggestion.status === 'NO_SUGGESTION' || suggestion.status === 'READING_FAILED') {
+    const failed = suggestion.status === 'READING_FAILED'
     return (
-      <div className="space-y-1 border-l-4 border-ink pl-3">
-        <p className="font-semibold">No suggestion: needs your judgment</p>
+      <div className={`space-y-1 border-l-4 pl-3 ${failed ? 'border-alarm' : 'border-ink'}`}>
+        <p className="font-semibold">{failed ? 'The reading failed: no suggestion' : 'No suggestion: needs your judgment'}</p>
         <p>{suggestion.message}</p>
         {!view.finalizedAt && !item.decision && view.ai.available && item.outNote && (
           <Button kind="quiet" disabled={busy} onClick={() => run(() => api.suggestOne(item.id))}>Ask again</Button>
         )}
-        {suggestion.rejectedAnswers > 0 && <p><a className="text-pen underline" href="#/check-log">See the rejected answers</a></p>}
+        {rejected > 0 && <p><a className="text-pen underline" href="#/check-log">See the rejected answers</a></p>}
         <ErrorNotice error={error} />
       </div>
     )
@@ -277,11 +334,16 @@ function SuggestionText({ item }: { item: Item }) {
           <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">AI suggests</span> <LabelTag label={suggestion.label!} by="ai" /></p>
         </>
       )}
-      <p>{suggestion.reason}</p>
+      <p>{first.reason}</p>
       <p className="text-[0.95rem] text-soft">
-        Based on the highlighted words.
-        {suggestion.rejectedAnswers > 0 && <> The first answer failed a check. <a className="text-pen underline" href="#/check-log">See why</a></>}
+        <strong className="text-ink">Two readings agree.</strong> The highlighted words are the first reading’s evidence.
+        {rejected > 0 && <> {count(rejected, 'answer')} failed a check on the way. <a className="text-pen underline" href="#/check-log">See why</a></>}
       </p>
+      <details className="text-[0.95rem]">
+        <summary className="text-pen">Second reading’s reason</summary>
+        <p className="mt-1">{second.reason}</p>
+        <p className="text-soft">Its evidence: {second.quotes.map((q) => `“${q}”`).join(', ')}</p>
+      </details>
     </div>
   )
 }

@@ -23,6 +23,8 @@ function ranges(text: string, quotes: string[]): [number, number][] {
   return merged
 }
 
+export const hasQuote = (text: string, quotes: string[]) => ranges(text, quotes).length > 0
+
 /** An inspector's note, exactly as written, with the words a suggestion relied on highlighted in place. */
 export function Highlighted({ text, quotes = [] }: { text: string; quotes?: string[] }) {
   const parts = ranges(text, quotes)
