@@ -27,6 +27,8 @@ Two readings that both find a new problem but give it different labels do not ag
 
 If the service fails, the run stops with an error and writes no predictions. Each case is printed and saved to `predictions_ai.unfinished.json` as soon as it is answered, so after a failure or a sudden stop the same command continues with the rest. Finished predictions are never replaced: move them away before a new run.
 
+The `predictions_ai.json` in this folder holds two runs, because the scorer reads one file. `C01` to `C30` are the new cases, run once with this command (`predictions_ai.meta.json`). `O2` to `O25` are the official items, answered live in the app earlier that day (`predictions_official.json` and its `.meta.json`). The tag `eval-run` marks both, unjoined, before any label was opened.
+
 ## 2. Score them
 
 The scorer writes `results.json` in this folder. The Evaluation page reads it each time it is opened:

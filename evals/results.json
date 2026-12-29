@@ -1,0 +1,366 @@
+{
+  "keyword_rules_sha256": "f37a12cc810916d853acc388a31c0c739ccb6fc6d7a8157243b5aa2d1d03e0cd",
+  "counts": {
+    "rows": 50,
+    "unsure": 2,
+    "disagreements": 5,
+    "sent_to_person": 2,
+    "rejected_attempts": 2
+  },
+  "all": {
+    "labels": {
+      "official": {
+        "total": 18,
+        "ai": {
+          "correct": 15,
+          "incorrect": 2,
+          "sent_to_person": 1
+        },
+        "keyword_rules": {
+          "correct": 16,
+          "incorrect": 2,
+          "sent_to_person": 0
+        }
+      },
+      "ordinary": {
+        "total": 10,
+        "ai": {
+          "correct": 10,
+          "incorrect": 0,
+          "sent_to_person": 0
+        },
+        "keyword_rules": {
+          "correct": 7,
+          "incorrect": 3,
+          "sent_to_person": 0
+        }
+      },
+      "hard": {
+        "total": 12,
+        "ai": {
+          "correct": 9,
+          "incorrect": 3,
+          "sent_to_person": 0
+        },
+        "keyword_rules": {
+          "correct": 4,
+          "incorrect": 8,
+          "sent_to_person": 0
+        }
+      }
+    },
+    "unchanged": {
+      "cases": {
+        "total": 8,
+        "new_problems": 4,
+        "no_change": 4,
+        "ai": {
+          "correct": 7,
+          "incorrect": 0,
+          "sent_to_person": 1,
+          "new_problems_found": 3,
+          "false_alarms": 0,
+          "missed": 0,
+          "correct_no_change": 4,
+          "sent_new_problem": 1,
+          "sent_no_change": 0
+        },
+        "keyword_rules": {
+          "correct": 4,
+          "incorrect": 4,
+          "sent_to_person": 0,
+          "new_problems_found": 0,
+          "false_alarms": 0,
+          "missed": 4,
+          "correct_no_change": 4,
+          "sent_new_problem": 0,
+          "sent_no_change": 0
+        }
+      },
+      "official": {
+        "total": 2,
+        "new_problems": 1,
+        "no_change": 1,
+        "ai": {
+          "correct": 2,
+          "incorrect": 0,
+          "sent_to_person": 0,
+          "new_problems_found": 1,
+          "false_alarms": 0,
+          "missed": 0,
+          "correct_no_change": 1,
+          "sent_new_problem": 0,
+          "sent_no_change": 0
+        },
+        "keyword_rules": {
+          "correct": 1,
+          "incorrect": 1,
+          "sent_to_person": 0,
+          "new_problems_found": 0,
+          "false_alarms": 0,
+          "missed": 1,
+          "correct_no_change": 1,
+          "sent_new_problem": 0,
+          "sent_no_change": 0
+        }
+      }
+    }
+  },
+  "unsure": {
+    "labels": {
+      "official": {
+        "total": 0,
+        "ai": {
+          "correct": 0,
+          "incorrect": 0,
+          "sent_to_person": 0
+        },
+        "keyword_rules": {
+          "correct": 0,
+          "incorrect": 0,
+          "sent_to_person": 0
+        }
+      },
+      "ordinary": {
+        "total": 1,
+        "ai": {
+          "correct": 1,
+          "incorrect": 0,
+          "sent_to_person": 0
+        },
+        "keyword_rules": {
+          "correct": 1,
+          "incorrect": 0,
+          "sent_to_person": 0
+        }
+      },
+      "hard": {
+        "total": 1,
+        "ai": {
+          "correct": 1,
+          "incorrect": 0,
+          "sent_to_person": 0
+        },
+        "keyword_rules": {
+          "correct": 0,
+          "incorrect": 1,
+          "sent_to_person": 0
+        }
+      }
+    },
+    "unchanged": {
+      "cases": {
+        "total": 0,
+        "new_problems": 0,
+        "no_change": 0,
+        "ai": {
+          "correct": 0,
+          "incorrect": 0,
+          "sent_to_person": 0,
+          "new_problems_found": 0,
+          "false_alarms": 0,
+          "missed": 0,
+          "correct_no_change": 0,
+          "sent_new_problem": 0,
+          "sent_no_change": 0
+        },
+        "keyword_rules": {
+          "correct": 0,
+          "incorrect": 0,
+          "sent_to_person": 0,
+          "new_problems_found": 0,
+          "false_alarms": 0,
+          "missed": 0,
+          "correct_no_change": 0,
+          "sent_new_problem": 0,
+          "sent_no_change": 0
+        }
+      },
+      "official": {
+        "total": 0,
+        "new_problems": 0,
+        "no_change": 0,
+        "ai": {
+          "correct": 0,
+          "incorrect": 0,
+          "sent_to_person": 0,
+          "new_problems_found": 0,
+          "false_alarms": 0,
+          "missed": 0,
+          "correct_no_change": 0,
+          "sent_new_problem": 0,
+          "sent_no_change": 0
+        },
+        "keyword_rules": {
+          "correct": 0,
+          "incorrect": 0,
+          "sent_to_person": 0,
+          "new_problems_found": 0,
+          "false_alarms": 0,
+          "missed": 0,
+          "correct_no_change": 0,
+          "sent_new_problem": 0,
+          "sent_no_change": 0
+        }
+      }
+    }
+  },
+  "sent_to_person": [
+    {
+      "id": "O11",
+      "task": "label",
+      "group": "official",
+      "unsure": false,
+      "room": "Kitchen",
+      "item": "Tap",
+      "move_in_note": "",
+      "move_out_note": "Slow drip from a worn washer",
+      "human_label": "maintenance",
+      "ai_status": "no_suggestion",
+      "ai_prediction": null,
+      "keyword_prediction": "maintenance",
+      "reason": "The two readings gave different answers. Reading 1: normal wear. A worn washer causing a slow drip on a 12-year-old tap fits wear from use and age, and the note records nothing suggesting tenant damage, though the tap needs repair. Evidence: \"worn washer\", \"Slow drip\", \"12 years\". Reading 2: maintenance. The slow drip is an active fault needing landlord repair; the worn washer and tap age of 12 years on arrival also point to normal wear as its cause. Evidence: \"Slow drip\", \"worn washer\", \"12 years\".",
+      "evidence": []
+    },
+    {
+      "id": "C01",
+      "task": "new_problem",
+      "group": "unchanged",
+      "unsure": false,
+      "room": "Laundry room",
+      "item": "Dryer controls",
+      "move_in_note": "Timer runs slow. Bell sounds",
+      "move_out_note": "Timer slow. Buzzer silent even set to loud",
+      "human_label": "new problem",
+      "ai_status": "no_suggestion",
+      "ai_prediction": null,
+      "keyword_prediction": "no change",
+      "reason": "The two readings gave different answers. Reading 1: new problem, maintenance. The bell sounded at move-in but the buzzer is now silent; maintenance fits a fault on nine-year-old controls, though the notes do not say why it stopped. Evidence: \"Bell sounds\", \"Buzzer silent even set to loud\". Reading 2: new problem, normal wear. The bell sounded at arrival but the buzzer is now silent; on controls aged 9 years at arrival, wear seems likeliest, though no cause is recorded and repair may be needed. Evidence: \"Buzzer silent even set to loud\", \"Bell sounds\", \"9 years\".",
+      "evidence": []
+    }
+  ],
+  "disagreements": [
+    {
+      "id": "O5",
+      "task": "label",
+      "group": "official",
+      "unsure": false,
+      "room": "Living room",
+      "item": "Walls",
+      "move_in_note": "Fresh paint",
+      "move_out_note": "Six small nail holes from pictures",
+      "human_label": "damage",
+      "ai_status": "ok",
+      "ai_prediction": "normal wear",
+      "keyword_prediction": "normal wear",
+      "reason": "Six small nail holes from hanging pictures are consistent with everyday living, although the walls were freshly painted at move-in and the rating dropped only from excellent to good.",
+      "evidence": [
+        "Fresh paint",
+        "Six small nail holes from pictures"
+      ]
+    },
+    {
+      "id": "O23",
+      "task": "label",
+      "group": "official",
+      "unsure": false,
+      "room": "Bedroom",
+      "item": "Window",
+      "move_in_note": "",
+      "move_out_note": "Wet frame, black spots on the sill",
+      "human_label": "normal wear",
+      "ai_status": "ok",
+      "ai_prediction": "maintenance",
+      "keyword_prediction": "maintenance",
+      "reason": "A wet frame and black spots suggest a moisture or possible mould problem for the landlord to check, though the source of the water is not recorded.",
+      "evidence": [
+        "Wet frame, black spots on the sill",
+        "9 years"
+      ]
+    },
+    {
+      "id": "C03",
+      "task": "label",
+      "group": "hard",
+      "unsure": false,
+      "room": "Hallway",
+      "item": "Pocket door",
+      "move_in_note": "Slides right into wall. Faces clean",
+      "move_out_note": "Stops short. Groove meets screw tip inside pocket",
+      "human_label": "damage",
+      "ai_status": "ok",
+      "ai_prediction": "maintenance",
+      "keyword_prediction": "normal wear",
+      "reason": "A screw tip inside the pocket needs fixing and the door groove should be checked; the notes do not say who placed the screw or how it got there.",
+      "evidence": [
+        "Slides right into wall",
+        "Stops short. Groove meets screw tip inside pocket"
+      ]
+    },
+    {
+      "id": "C24",
+      "task": "label",
+      "group": "hard",
+      "unsure": false,
+      "room": "Bedroom",
+      "item": "Wall behind shelving",
+      "move_in_note": "Old damp area at base sealed. Dry now",
+      "move_out_note": "Base dry. Speckled rectangle matches dots on back of shelf",
+      "human_label": "maintenance",
+      "ai_status": "ok",
+      "ai_prediction": "damage",
+      "keyword_prediction": "normal wear",
+      "reason": "The marks appear linked to the shelving while the old damp base stays dry, but check what the dots are, whether mould or transfer, and who placed the shelving.",
+      "evidence": [
+        "Base dry",
+        "Speckled rectangle matches dots on back of shelf"
+      ]
+    },
+    {
+      "id": "C27",
+      "task": "label",
+      "group": "hard",
+      "unsure": false,
+      "room": "Kitchen",
+      "item": "Sheet vinyl",
+      "move_in_note": "Bubble at pantry. Rest flat",
+      "move_out_note": "Bubble same. Twin grooves out from fridge, ridges at ends",
+      "human_label": "normal wear",
+      "ai_status": "ok",
+      "ai_prediction": "damage",
+      "keyword_prediction": "normal wear",
+      "reason": "The bubble is unchanged, while new paired grooves with end ridges near the fridge suggest dragging beyond everyday use, though the notes do not record what made them or who.",
+      "evidence": [
+        "Bubble same",
+        "Twin grooves out from fridge, ridges at ends"
+      ]
+    }
+  ],
+  "rejected_attempts": [
+    {
+      "id": "O8",
+      "task": "new_problem",
+      "group": "official",
+      "unsure": false,
+      "attempt": 1,
+      "check": "number: The reason uses the number 3, which is not in this item's record.",
+      "raw_output": "{\"quotes\":[\"Light scratches\",\"Older, light scratches\"],\"finding\":\"repeats_existing\",\"reason\":\"The move-out note records light scratches on the kitchen countertop, which the arrival note already described, with the same score of 3 and nothing new reported.\",\"label\":\"none\"}"
+    },
+    {
+      "id": "O17",
+      "task": "label",
+      "group": "official",
+      "unsure": false,
+      "attempt": 1,
+      "check": "quote: The quoted words \"5 (excellent)\" do not appear in this item's notes or age.",
+      "raw_output": "{\"quotes\":[\"Pulled out of the wall\",\"two large holes left\",\"5 (excellent)\"],\"reason\":\"A towel bar rated excellent at move-in was pulled from the wall leaving two large holes, which suggests damage, though the note does not say how it came loose.\",\"label\":\"damage\"}"
+    }
+  ],
+  "limits": [
+    "The inspections are made up. They do not establish performance on real tenancies.",
+    "One human reviewer supplied all reference answers. Other reviewers may disagree.",
+    "The sample is small, especially the two official equal-rating items and the unsure subsets.",
+    "An AI assistant wrote the synthetic cases after writing the keyword rules. This design can bias the comparison.",
+    "The official workbook informed the keyword rules, so the official rows are development examples."
+  ]
+}
