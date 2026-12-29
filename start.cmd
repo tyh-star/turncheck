@@ -30,8 +30,8 @@ if not exist "target\turncheck.jar" (
 )
 
 if not defined ANTHROPIC_API_KEY echo ANTHROPIC_API_KEY is not set: the app runs, but AI suggestions are unavailable.
-rem "start.cmd evaluate cases.csv" writes predictions instead of starting the app.
-if /i not "%~1"=="evaluate" echo TurnCheck: http://localhost:8080
+rem "start.cmd evaluate cases.csv" and "start.cmd check-photos folder" write predictions instead of starting the app.
+if /i not "%~1"=="evaluate" if /i not "%~1"=="check-photos" echo TurnCheck: http://localhost:8080
 "%JAVA_CMD%" -jar target\turncheck.jar %ARGS%
 exit /b %errorlevel%
 

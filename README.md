@@ -119,6 +119,12 @@ Limits: the cases are made up, only one person labelled them, and 30 is a small 
 
 `.\start.cmd evaluate path\to\cases.csv` sends your own cases through the same service, prompts and checks as the app. The Evaluation page shows the scored results. The file formats are in [evals/README.md](evals/README.md).
 
+### Test the photo check on your own photos
+
+`.\start.cmd check-photos path\to\photos [results folder]` runs the photo check once on every photo named P01.jpg, P02.jpg and so on. The AI gets only the photo: no file name, item name, note or move-in photo. The results go to `photo-predictions.json` in the results folder, or in `evals` if you name none. The file beside it, `photo-predictions.meta.json`, says which model, prompts, code and photos were used.
+
+The file is saved after every photo. If the run stops, start the same command again. It continues with the photos that have no answer yet and never repeats a rejected one. A box is given in fractions of the upright photo, measured from the top left corner.
+
 ## Demo
 
 This prepares a new inspection from a workbook, adds the demo photos and starts the app on it:

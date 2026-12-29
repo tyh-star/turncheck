@@ -180,7 +180,7 @@ class EvaluationRun {
         return answered;
     }
 
-    private static void write(Path file, Object value) throws IOException {
+    static void write(Path file, Object value) throws IOException {
         Path draft = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(draft, JSON.writeValueAsString(value) + "\n");
         for (int attempt = 1; ; attempt++) {
@@ -197,7 +197,7 @@ class EvaluationRun {
         }
     }
 
-    private static String sha256(byte[] bytes) {
+    static String sha256(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException e) {
