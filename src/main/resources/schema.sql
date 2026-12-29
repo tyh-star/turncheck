@@ -33,26 +33,38 @@ create table if not exists photo (
     created_at timestamp with time zone not null
 );
 
--- One row per finished AI step. Older rows are kept with active = false.
+-- One row per finished AI step: what the two readings add up to. Older rows are kept with active = false.
 create table if not exists suggestion (
-    id          bigint generated always as identity primary key,
-    item_id     bigint        not null references item (id) on delete cascade,
-    fingerprint varchar(64)   not null,
-    job         varchar(30)   not null,
-    status      varchar(30)   not null,
-    label       varchar(30),
-    reason      varchar(4000),
-    quotes      varchar(8000) not null,
-    message     varchar(2000),
-    model       varchar(200),
-    active      boolean       not null,
-    created_at  timestamp with time zone not null
+    id             bigint generated always as identity primary key,
+    item_id        bigint        not null references item (id) on delete cascade,
+    fingerprint    varchar(64)   not null,
+    job            varchar(30)   not null,
+    status         varchar(30)   not null,
+    label          varchar(30),
+    message        varchar(2000),
+    model          varchar(200),
+    prompt_version varchar(20)   not null,
+    active         boolean       not null,
+    created_at     timestamp with time zone not null
+);
+
+-- What each of the two independent readings said.
+create table if not exists reading (
+    id            bigint generated always as identity primary key,
+    suggestion_id bigint      not null references suggestion (id) on delete cascade,
+    number        int         not null,
+    status        varchar(30) not null,
+    label         varchar(30),
+    reason        clob,
+    quotes        clob        not null,
+    message       varchar(2000),
+    model         varchar(200)
 );
 
 -- Every answer the AI gave, passed or rejected, exactly as it was returned.
 create table if not exists ai_attempt (
     id            bigint generated always as identity primary key,
-    suggestion_id bigint      not null references suggestion (id) on delete cascade,
+    reading_id    bigint      not null references reading (id) on delete cascade,
     number        int         not null,
     outcome       varchar(20) not null,
     raw_output    clob        not null,

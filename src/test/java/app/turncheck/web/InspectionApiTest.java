@@ -60,6 +60,10 @@ class InspectionApiTest {
         }
     }
 
+    private static final String DAMAGE = """
+            {"quotes":["Brackets bent"],"reason":"The brackets are bent.","label":"damage"}""";
+    private static final String OLD = """
+            {"quotes":["Flickers"],"finding":"repeats_existing","reason":"This was already noted.","label":"none"}""";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Autowired
@@ -102,25 +106,25 @@ class InspectionApiTest {
         assertFalse(item(view, 4).get("needsDecision").asBoolean());
         assertEquals("CANNOT_COMPARE", item(view, 5).get("outcome").asString());
 
-        // An invented quote is rejected, logged and retried; the second item repeats an old condition.
-        script().answer("""
-                {"quotes":["smashed"],"reason":"The brackets are bent.","label":"damage"}""")
-                .answer("""
-                {"quotes":["Brackets bent"],"reason":"The brackets are bent.","label":"damage"}""");
+        // An invented quote is rejected, logged and retried; then the second reading agrees.
+        script().answer(DAMAGE.replace("Brackets bent", "smashed")).answer(DAMAGE).answer(DAMAGE);
         send(202, post("/api/items/" + id(1) + "/suggestion"));
         view = waitForSuggestions();
         assertEquals("DAMAGE", item(view, 1).get("suggestion").get("label").asString());
-        assertEquals(1, item(view, 1).get("suggestion").get("rejectedAnswers").asInt());
+        JsonNode readings = item(view, 1).get("suggestion").get("readings");
+        assertEquals(2, readings.size());
+        assertEquals(1, readings.get(0).get("rejectedAnswers").asInt());
+        assertEquals("Brackets bent", readings.get(1).get("quotes").get(0).asString());
 
-        script().answer("""
-                {"quotes":["Flickers"],"finding":"repeats_existing","reason":"This was already noted.","label":"none"}""");
+        // The second item repeats an old condition.
+        script().answer(OLD).answer(OLD);
         send(202, post("/api/suggestions"));
         view = waitForSuggestions();
         assertEquals("REPEATS_EXISTING", item(view, 2).get("suggestion").get("status").asString());
 
         JsonNode log = send(200, get("/api/suggestions/log"));
         assertTrue(StreamSupport.stream(log.spliterator(), false).anyMatch(a ->
-                a.get("outcome").asString().equals("REJECTED") && a.get("rawOutput").asString().contains("smashed")));
+                a.get("outcome").asString().equals("REJECTED") && a.get("reading").asInt() == 1 && a.get("rawOutput").asString().contains("smashed")));
 
         // Nothing is final until a person has decided every item.
         JsonNode blocked = send(409, post("/api/report/finalize"));
@@ -140,6 +144,28 @@ class InspectionApiTest {
         assertTrue(item(view, 1).get("decision").isNull(), "a changed entry needs a new decision");
         assertTrue(item(view, 1).get("suggestion").isNull());
         assertTrue(item(view, 1).get("unsafe").asBoolean());
+    }
+
+    @Test
+    void keepsASplitAndAFailureApart() throws Exception {
+        entry(1, 2, "Brackets bent", false);
+        script().answer(DAMAGE).answer(DAMAGE.replace("\"damage\"", "\"maintenance\""));
+        send(202, post("/api/suggestions"));
+        JsonNode split = item(waitForSuggestions(), 1).get("suggestion");
+        assertEquals("READINGS_DIFFER", split.get("status").asString());
+        assertTrue(split.get("label").isNull());
+        assertEquals("DAMAGE", split.get("readings").get(0).get("label").asString());
+        assertEquals("MAINTENANCE", split.get("readings").get(1).get("label").asString());
+        assertEquals(0, view().get("ai").get("waiting").asInt(), "a split is a result");
+        decide(200, 1, "DAMAGE", "");
+        assertTrue(item(view(), 1).get("decision").get("aiLabel").isNull(), "a split suggests no label");
+        assertEquals("READINGS_DIFFER", item(view(), 1).get("decision").get("aiStatus").asString());
+
+        script().answer(DAMAGE).fail("The API could not be reached.");
+        send(202, post("/api/items/" + id(1) + "/suggestion"));
+        JsonNode view = waitForSuggestions();
+        assertEquals("READING_FAILED", item(view, 1).get("suggestion").get("status").asString());
+        assertEquals(1, view.get("ai").get("waiting").asInt(), "a failed reading can be asked again with the rest");
     }
 
     @Test

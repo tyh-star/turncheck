@@ -149,12 +149,17 @@ public class InspectionService {
     record Pending(long itemId, String name, ItemFacts facts) {
     }
 
-    /** Items that need a suggestion and don't have a usable one. */
+    /** A failed reading is no result, so the item is still waiting for one. */
+    private static boolean stillWaiting(Suggestion suggestion) {
+        return suggestion == null || suggestion.status() == SuggestionResult.Status.READING_FAILED;
+    }
+
+    /** Items that have no result from the AI yet. */
     List<Pending> pending() {
         Map<Long, Suggestion> active = store.activeSuggestions();
         return store.items().stream()
                 .filter(Item::needsDecision)
-                .filter(i -> !active.containsKey(i.id()))
+                .filter(i -> stillWaiting(active.get(i.id())))
                 .map(i -> new Pending(i.id(), i.name(), i.facts())).toList();
     }
 
@@ -250,7 +255,7 @@ public class InspectionService {
             rooms.computeIfAbsent(i.room(), r -> new ArrayList<>()).add(view);
             all.add(view);
         }
-        int waiting = (int) all.stream().filter(i -> i.needsDecision() && i.suggestion() == null).count();
+        int waiting = (int) all.stream().filter(i -> i.needsDecision() && stillWaiting(i.suggestion())).count();
         return new InspectionView(header != null,
                 header == null ? null : header.property(),
                 header == null ? null : header.moveInDate(),

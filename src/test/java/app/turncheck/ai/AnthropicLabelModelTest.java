@@ -62,7 +62,7 @@ class AnthropicLabelModelTest {
 
     @Test
     void sendsTheConfiguredModelAndTheRequiredJsonShape() throws Exception {
-        Reply reply = model("test-key").ask("rules", "facts", Prompts.schema(Job.LABEL_WORSE_ITEM));
+        Reply reply = model("test-key").ask("rules", "facts", Prompts.schema(Job.LABEL_WORSE_ITEM, 1));
 
         JsonNode request = sent.get();
         assertEquals("Bearer test-key", sentKey.get());
@@ -82,7 +82,7 @@ class AnthropicLabelModelTest {
     void anUnfinishedAnswerIsNotComplete() throws Exception {
         for (String reason : new String[]{"max_tokens", "refusal", "schema_enforcement_failed"}) {
             stopReason = reason;
-            Reply reply = model("test-key").ask("rules", "facts", Prompts.schema(Job.COMPARE_NOTES));
+            Reply reply = model("test-key").ask("rules", "facts", Prompts.schema(Job.COMPARE_NOTES, 1));
             assertEquals(reason, reply.stopReason());
             assertFalse(reply.complete());
         }
@@ -92,7 +92,7 @@ class AnthropicLabelModelTest {
     void explainsARefusedKeyWithoutRepeatingIt() {
         status = 401;
         ModelCallException e = assertThrows(ModelCallException.class,
-                () -> model("wrong-key").ask("rules", "facts", Prompts.schema(Job.LABEL_WORSE_ITEM)));
+                () -> model("wrong-key").ask("rules", "facts", Prompts.schema(Job.LABEL_WORSE_ITEM, 1)));
         assertTrue(e.getMessage().contains("key was refused"));
         assertFalse(e.getMessage().contains("wrong-key"));
     }
@@ -101,6 +101,6 @@ class AnthropicLabelModelTest {
     void isUnavailableWithoutAKey() {
         assertFalse(model("").available());
         assertFalse(model(null).available());
-        assertThrows(ModelCallException.class, () -> model("").ask("rules", "facts", Prompts.schema(Job.COMPARE_NOTES)));
+        assertThrows(ModelCallException.class, () -> model("").ask("rules", "facts", Prompts.schema(Job.COMPARE_NOTES, 1)));
     }
 }

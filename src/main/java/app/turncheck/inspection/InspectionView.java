@@ -2,8 +2,9 @@ package app.turncheck.inspection;
 
 import app.turncheck.ai.Job;
 import app.turncheck.ai.Label;
+import app.turncheck.ai.Reading;
+import app.turncheck.ai.Reading.AttemptOutcome;
 import app.turncheck.ai.SuggestionChecks.Failure;
-import app.turncheck.ai.SuggestionResult.AttemptOutcome;
 import app.turncheck.ai.SuggestionResult.Status;
 import app.turncheck.compare.Outcome;
 
@@ -37,15 +38,21 @@ public record InspectionView(boolean loaded, String property, LocalDate moveInDa
                            Suggestion suggestion, Decision decision) {
     }
 
-    public record Suggestion(long id, Status status, Label label, String reason, List<String> quotes, String message,
-                             String model, OffsetDateTime createdAt, int rejectedAnswers) {
+    /** @param label the label both readings gave, or null when there is nothing to suggest */
+    public record Suggestion(long id, Status status, Label label, String message, String model,
+                             OffsetDateTime createdAt, List<ReadingView> readings) {
+    }
+
+    public record ReadingView(int number, Reading.Status status, Label label, String reason, List<String> quotes,
+                              String message, int rejectedAnswers) {
     }
 
     public record Decision(FinalLabel finalLabel, Label aiLabel, Status aiStatus, String note, OffsetDateTime decidedAt) {
     }
 
     /** One line of the check log. */
-    public record LoggedAttempt(long id, int itemNumber, String room, String item, Job job, int number,
+    public record LoggedAttempt(long id, int itemNumber, String room, String item, Job job, int reading,
+                                int number,
                                 AttemptOutcome outcome, String rawOutput, String stopReason, String model,
                                 List<Failure> failures, OffsetDateTime createdAt, boolean current) {
     }

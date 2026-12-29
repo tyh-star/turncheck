@@ -2,13 +2,15 @@ package app.turncheck.inspection;
 
 import app.turncheck.ai.Job;
 import app.turncheck.ai.Label;
+import app.turncheck.ai.Reading;
+import app.turncheck.ai.Reading.AttemptOutcome;
 import app.turncheck.ai.SuggestionChecks.Failure;
 import app.turncheck.ai.SuggestionResult;
-import app.turncheck.ai.SuggestionResult.AttemptOutcome;
 import app.turncheck.ai.SuggestionResult.Status;
 import app.turncheck.inspection.InspectionView.Decision;
 import app.turncheck.inspection.InspectionView.LoggedAttempt;
 import app.turncheck.inspection.InspectionView.Photo;
+import app.turncheck.inspection.InspectionView.ReadingView;
 import app.turncheck.inspection.InspectionView.Suggestion;
 import app.turncheck.inspection.Item.EntryStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -145,44 +147,61 @@ class InspectionStore {
         GeneratedKeyHolder key = new GeneratedKeyHolder();
         OffsetDateTime now = OffsetDateTime.now();
         db.sql("""
-                insert into suggestion (item_id, fingerprint, job, status, label, reason, quotes, message, model, active, created_at)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-                .params(params(itemId, fingerprint, result.job().name(), result.status().name(),
-                        result.label() == null ? null : result.label().name(), result.reason(),
-                        JSON.writeValueAsString(result.quotes()), result.message(), result.model(), active, now))
+                insert into suggestion (item_id, fingerprint, job, status, label, message, model, prompt_version, active, created_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(params(itemId, fingerprint, result.job().name(), result.status().name(), name(result.label()),
+                        result.message(), result.model(), result.promptVersion(), active, now))
                 .update(key, "id");
-        long suggestionId = key.getKey().longValue();
-        for (SuggestionResult.Attempt attempt : result.attempts()) {
+        for (Reading reading : result.readings()) {
+            insertReading(key.getKey().longValue(), reading);
+        }
+    }
+
+    private void insertReading(long suggestionId, Reading reading) {
+        GeneratedKeyHolder key = new GeneratedKeyHolder();
+        db.sql("""
+                insert into reading (suggestion_id, number, status, label, reason, quotes, message, model)
+                values (?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(params(suggestionId, reading.number(), reading.status().name(), name(reading.label()),
+                        reading.reason(), JSON.writeValueAsString(reading.quotes()), reading.message(), reading.model()))
+                .update(key, "id");
+        for (Reading.Attempt attempt : reading.attempts()) {
             db.sql("""
-                    insert into ai_attempt (suggestion_id, number, outcome, raw_output, stop_reason, model, failures)
+                    insert into ai_attempt (reading_id, number, outcome, raw_output, stop_reason, model, failures)
                     values (?, ?, ?, ?, ?, ?, ?)""")
-                    .params(params(suggestionId, attempt.number(), attempt.outcome().name(), attempt.rawOutput(),
+                    .params(params(key.getKey().longValue(), attempt.number(), attempt.outcome().name(), attempt.rawOutput(),
                             attempt.stopReason(), attempt.model(), JSON.writeValueAsString(attempt.failures())))
                     .update();
         }
     }
 
     Map<Long, Suggestion> activeSuggestions() {
-        Map<Long, Suggestion> byItem = new HashMap<>();
+        Map<Long, List<ReadingView>> readings = new HashMap<>();
         db.sql("""
-                select s.*, (select count(*) from ai_attempt a where a.suggestion_id = s.id and a.outcome = 'REJECTED') rejected
-                from suggestion s where s.active""").query(rs -> {
-            String label = rs.getString("label");
-            byItem.put(rs.getLong("item_id"), new Suggestion(rs.getLong("id"), Status.valueOf(rs.getString("status")),
-                    label == null ? null : Label.valueOf(label), rs.getString("reason"),
+                select r.*, (select count(*) from ai_attempt a where a.reading_id = r.id and a.outcome = 'REJECTED') rejected
+                from reading r join suggestion s on s.id = r.suggestion_id where s.active order by r.number""").query(rs -> {
+            readings.computeIfAbsent(rs.getLong("suggestion_id"), k -> new ArrayList<>()).add(new ReadingView(
+                    rs.getInt("number"), Reading.Status.valueOf(rs.getString("status")), label(rs), rs.getString("reason"),
                     JSON.readValue(rs.getString("quotes"), new TypeReference<List<String>>() { }),
-                    rs.getString("message"), rs.getString("model"), rs.getObject("created_at", OffsetDateTime.class),
-                    rs.getInt("rejected")));
+                    rs.getString("message"), rs.getInt("rejected")));
+        });
+        Map<Long, Suggestion> byItem = new HashMap<>();
+        db.sql("select * from suggestion where active").query(rs -> {
+            byItem.put(rs.getLong("item_id"), new Suggestion(rs.getLong("id"), Status.valueOf(rs.getString("status")),
+                    label(rs), rs.getString("message"), rs.getString("model"),
+                    rs.getObject("created_at", OffsetDateTime.class), readings.getOrDefault(rs.getLong("id"), List.of())));
         });
         return byItem;
     }
 
     List<LoggedAttempt> attempts() {
         return db.sql("""
-                select a.*, s.job, s.created_at, s.active, i.number item_number, i.room, i.name
-                from ai_attempt a join suggestion s on s.id = a.suggestion_id join item i on i.id = s.item_id
+                select a.*, r.number reading, s.job, s.created_at, s.active, i.number item_number, i.room, i.name
+                from ai_attempt a join reading r on r.id = a.reading_id
+                join suggestion s on s.id = r.suggestion_id join item i on i.id = s.item_id
                 order by a.id desc""").query((rs, n) -> new LoggedAttempt(rs.getLong("id"), rs.getInt("item_number"),
-                rs.getString("room"), rs.getString("name"), Job.valueOf(rs.getString("job")), rs.getInt("number"),
+                rs.getString("room"), rs.getString("name"), Job.valueOf(rs.getString("job")),
+                rs.getInt("reading"), rs.getInt("number"),
                 AttemptOutcome.valueOf(rs.getString("outcome")), rs.getString("raw_output"), rs.getString("stop_reason"),
                 rs.getString("model"), JSON.readValue(rs.getString("failures"), new TypeReference<List<Failure>>() { }),
                 rs.getObject("created_at", OffsetDateTime.class), rs.getBoolean("active"))).list();
@@ -196,7 +215,7 @@ class InspectionStore {
                 insert into decision (item_id, suggestion_id, ai_label, final_label, note, active, decided_at)
                 values (?, ?, ?, ?, ?, true, ?)""")
                 .params(params(itemId, suggestion == null ? null : suggestion.id(),
-                        suggestion == null || suggestion.label() == null ? null : suggestion.label().name(),
+                        suggestion == null ? null : name(suggestion.label()),
                         label.name(), note, OffsetDateTime.now())).update();
     }
 
@@ -216,6 +235,15 @@ class InspectionStore {
                     rs.getString("note"), rs.getObject("decided_at", OffsetDateTime.class)));
         });
         return byItem;
+    }
+
+    private static String name(Label label) {
+        return label == null ? null : label.name();
+    }
+
+    private static Label label(ResultSet rs) throws SQLException {
+        String label = rs.getString("label");
+        return label == null ? null : Label.valueOf(label);
     }
 
     /** Unlike List.of, allows null values. */

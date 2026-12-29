@@ -2,10 +2,9 @@ package app.turncheck.ai;
 
 import app.turncheck.ai.LabelModel.ModelCallException;
 import app.turncheck.ai.LabelModel.Reply;
+import app.turncheck.ai.Reading.Attempt;
+import app.turncheck.ai.Reading.AttemptOutcome;
 import app.turncheck.ai.SuggestionChecks.Failure;
-import app.turncheck.ai.SuggestionResult.Attempt;
-import app.turncheck.ai.SuggestionResult.AttemptOutcome;
-import app.turncheck.ai.SuggestionResult.Status;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -17,8 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The only place where the AI labels anything. The app and any evaluation runner call {@link #suggest},
- * so both use the same prompt, the same checks and the same single retry.
+ * The only place where the AI labels anything. The app and the evaluation runner call {@link #suggest},
+ * so both use the same two readings, the same prompts, the same checks and the same single retry.
  */
 @Service
 public class SuggestionService {
@@ -41,30 +40,47 @@ public class SuggestionService {
         return model.modelId();
     }
 
+    public String promptVersion() {
+        return Prompts.VERSION;
+    }
+
     /** Never throws for a bad answer or a failed call: both are recorded in the result. */
     public SuggestionResult suggest(ItemFacts facts) {
         Job job = facts.job().orElseThrow(() ->
                 new IllegalArgumentException("This item needs no suggestion: " + facts.item()));
         if (facts.moveOutNote().isEmpty()) {
-            return none(job, "There is no move-out note, so there is nothing to base a suggestion on.", List.of());
+            return SuggestionResult.notAsked(job,
+                    "There is no move-out note, so there is nothing to base a suggestion on.", model.modelId());
         }
+        List<Reading> readings = new ArrayList<>();
+        for (int number = 1; number <= Prompts.READINGS; number++) {
+            Reading reading = read(job, facts, number);
+            readings.add(reading);
+            if (reading.status() == Reading.Status.FAILED) {
+                break; // Without both readings there is no result, so a second request would be wasted.
+            }
+        }
+        return SuggestionResult.of(job, model.modelId(), readings);
+    }
 
+    /** One reading knows only its own earlier answer. It is never told that there is another reading. */
+    private Reading read(Job job, ItemFacts facts, int reading) {
         List<Attempt> attempts = new ArrayList<>();
-        String question = Prompts.user(facts);
+        String question = Prompts.user(facts, reading);
         for (int number = 1; number <= MAX_ATTEMPTS; number++) {
             Reply reply;
             try {
-                reply = model.ask(Prompts.system(job), question, Prompts.schema(job));
+                reply = model.ask(Prompts.system(job, reading), question, Prompts.schema(job, reading));
             } catch (ModelCallException e) {
-                log.warn("AI call failed for \"{} / {}\": {} Cause: {}", facts.room(), facts.item(), e.getMessage(),
-                        rootCause(e));
+                log.warn("AI reading {} failed for \"{} / {}\": {} Cause: {}", reading, facts.room(), facts.item(),
+                        e.getMessage(), rootCause(e));
                 attempts.add(new Attempt(number, AttemptOutcome.CALL_FAILED, "", null, model.modelId(),
                         List.of(new Failure("call", e.getMessage()))));
-                return none(job, "The AI request failed: " + e.getMessage(), attempts);
+                return unusable(reading, Reading.Status.FAILED, e.getMessage(), attempts);
             }
 
             List<Failure> failures = new ArrayList<>();
-            ModelAnswer answer = read(reply, failures);
+            ModelAnswer answer = parse(reply, failures);
             if (answer != null) {
                 failures.addAll(SuggestionChecks.check(job, facts, answer));
             }
@@ -72,25 +88,24 @@ public class SuggestionService {
                 attempts.add(new Attempt(number, AttemptOutcome.PASSED, reply.text(), reply.stopReason(),
                         reply.model(), List.of()));
                 boolean repeats = ModelAnswer.REPEATS_EXISTING.equals(answer.finding());
-                return new SuggestionResult(job, repeats ? Status.REPEATS_EXISTING : Status.SUGGESTED,
+                return new Reading(reading, repeats ? Reading.Status.NOTHING_NEW : Reading.Status.LABEL,
                         repeats ? null : Label.fromWire(answer.label()).orElseThrow(),
                         answer.reason().strip(), answer.quotes(), null, reply.model(), List.copyOf(attempts));
             }
-            log.warn("AI answer {} of {} rejected for \"{} / {}\": {}", number, MAX_ATTEMPTS, facts.room(),
-                    facts.item(), failures.stream().map(Failure::detail).toList());
+            log.warn("AI reading {}, answer {} of {} rejected for \"{} / {}\": {}", reading, number, MAX_ATTEMPTS,
+                    facts.room(), facts.item(), failures.stream().map(Failure::detail).toList());
             attempts.add(new Attempt(number, AttemptOutcome.REJECTED, reply.text(), reply.stopReason(),
                     reply.model(), List.copyOf(failures)));
-            question = Prompts.retry(facts, reply.text(), failures);
+            question = Prompts.retry(facts, reading, reply.text(), failures);
         }
-        return none(job, "The AI answered twice, and both answers failed the automatic checks.", attempts);
+        return unusable(reading, Reading.Status.REJECTED, "Both answers failed the automatic checks.", attempts);
     }
 
-    private SuggestionResult none(Job job, String message, List<Attempt> attempts) {
-        return new SuggestionResult(job, Status.NO_SUGGESTION, null, null, List.of(), message, model.modelId(),
-                List.copyOf(attempts));
+    private Reading unusable(int reading, Reading.Status status, String message, List<Attempt> attempts) {
+        return new Reading(reading, status, null, null, List.of(), message, model.modelId(), List.copyOf(attempts));
     }
 
-    private static ModelAnswer read(Reply reply, List<Failure> failures) {
+    private static ModelAnswer parse(Reply reply, List<Failure> failures) {
         if (!reply.complete()) {
             failures.add(new Failure("output", "The answer was not complete (stop reason: " + reply.stopReason() + ")."));
             return null;
