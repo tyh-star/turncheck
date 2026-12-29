@@ -3,3 +3,11 @@
 *.png binary
 *.jpg binary
 *.pdf binary
+
+# Kept byte for byte: the scorer and the recorded hashes depend on it, and the photos are published unchanged.
+evals/*.csv -text
+evals/keyword-rules.json -text
+evals/score.mjs -text
+evals/results.json -text
+evals/results.md -text
+demo/photos/* -text

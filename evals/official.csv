@@ -1,0 +1,21 @@
+id,room,item,age_at_move_in,move_in_rating,move_in_note,move_out_rating,move_out_note
+O2,Entrance,Walls,Painted before move-in,5,Fresh paint,4,A few small scuffs near the hooks
+O3,Entrance,Smoke alarm,2 years,5,"Tested, working",1,"Alarm is gone, only the bracket is left"
+O4,Living room,"Flooring, laminate",1 year,5,"New last year, no marks",2,"Deep burn mark, 10 cm wide, in the middle of the room"
+O5,Living room,Walls,Painted before move-in,5,Fresh paint,4,Six small nail holes from pictures
+O6,Living room,Window and blinds,3 years,4,,2,Three blind slats snapped off
+O7,Living room,Baseboard heater,6 years,4,,2,Shuts off after a few minutes
+O8,Kitchen,Countertop,12 years,3,"Older, light scratches",3,Light scratches
+O9,Kitchen,Cabinets,12 years,4,,2,One door torn off its hinge and missing
+O11,Kitchen,Tap,12 years,4,,2,Slow drip from a worn washer
+O13,Kitchen,"Flooring, vinyl",5 years,4,,3,Dull patch in front of the stove
+O14,Bathroom,Bathtub and tiles,10 years,4,,3,Grout is faded
+O15,Bathroom,Ceiling,10 years,4,,2,"Water stain, from the leak reported in unit 310 above"
+O16,Bathroom,Sink and mirror,10 years,4,,4,"New chip on the edge of the sink, 1 cm"
+O17,Bathroom,Towel bar,3 years,5,,2,"Pulled out of the wall, two large holes left"
+O18,Bathroom,Exhaust fan,10 years,3,Noisy,2,Barely turns
+O19,Bedroom,"Flooring, carpet",9 years,3,"Older carpet, some fading",2,Worn thin along the walkway
+O20,Bedroom,Door,9 years,4,,2,Fist-sized hole in the door
+O23,Bedroom,Window,9 years,4,,2,"Wet frame, black spots on the sill"
+O24,Laundry closet,Washer and dryer,4 years,5,Clean and working,4,Light scratches on the lid
+O25,Balcony,Railing,9 years,4,,1,"Loose, moves when you lean on it"

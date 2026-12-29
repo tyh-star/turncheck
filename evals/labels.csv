@@ -1,0 +1,51 @@
+id,task,label,unsure
+C01,new_problem,new problem,false
+C02,new_problem,no change,false
+C03,label,damage,false
+C04,new_problem,no change,false
+C05,label,maintenance,true
+C06,label,normal wear,false
+C07,label,damage,false
+C08,new_problem,no change,false
+C09,label,normal wear,false
+C10,label,maintenance,false
+C11,label,maintenance,false
+C12,label,normal wear,false
+C13,label,damage,false
+C14,label,damage,true
+C15,label,normal wear,false
+C16,label,damage,false
+C17,new_problem,new problem,false
+C18,new_problem,no change,false
+C19,label,damage,false
+C20,new_problem,new problem,false
+C21,label,normal wear,false
+C22,label,damage,false
+C23,label,normal wear,false
+C24,label,maintenance,false
+C25,label,normal wear,false
+C26,label,maintenance,false
+C27,label,normal wear,false
+C28,new_problem,new problem,false
+C29,label,normal wear,false
+C30,label,damage,false
+O2,label,normal wear,false
+O3,label,damage,false
+O4,label,damage,false
+O5,label,damage,false
+O6,label,damage,false
+O7,label,maintenance,false
+O8,new_problem,no change,false
+O9,label,damage,false
+O11,label,maintenance,false
+O13,label,normal wear,false
+O14,label,normal wear,false
+O15,label,maintenance,false
+O16,new_problem,new problem,false
+O17,label,damage,false
+O18,label,maintenance,false
+O19,label,normal wear,false
+O20,label,damage,false
+O23,label,normal wear,false
+O24,label,normal wear,false
+O25,label,maintenance,false

@@ -1,0 +1,31 @@
+id,room,item,age_at_move_in,move_in_rating,move_in_note,move_out_rating,move_out_note
+C01,Laundry room,Dryer controls,9 years,3,Timer runs slow. Bell sounds,3,Timer slow. Buzzer silent even set to loud
+C02,Kitchen,Freezer drawer,5 years,3,Needs a lift for last inch,3,Raise front a bit to shut it fully
+C03,Hallway,Pocket door,4 years,5,Slides right into wall. Faces clean,2,Stops short. Groove meets screw tip inside pocket
+C04,Bathroom,Vanity lights,3 years,3,Middle bulb out. Both ends light up,3,Just the two outer lamps come on
+C05,Storage room,Light switch,9 years,4,Switch clicks on first try,1,Sparks when flipped on. Faceplate hot
+C06,Kitchen,Fridge handle,11 years,4,White except for chip at bottom screw,3,"Chip same. Inside grip smooth grey, palm wide"
+C07,Kitchen,Glass cooktop,8 months,5,"Top smooth, all rings heat",2,Pan dropped on corner. Star crack across front ring
+C08,Bedroom,Curtain lining,6 years,4,Pale stripe down sun side,4,Window-facing edge lighter than rest
+C09,Bedroom,Roller shade,5 years,4,Even blue across fabric,3,"Blue faded to grey near hem, rolls up fine"
+C10,Laundry room,Utility tub,5 years,4,Empties fast. Drain below dry,2,Floor drain backs up when tub empties
+C11,Bathroom,Basin waste pipe,16 years,3,Rust on plug. Pipe dry after test,2,Plug holds. Green dots on bend bead up as basin empties
+C12,Entry,Door sweep,7 years,4,Rubber meets threshold end to end,3,Two fins split at fold. Daylight under latch end
+C13,Bedroom,Sliding wardrobe doors,2 years,5,Both glide. Track straight,2,Track pinched at two square dents. Rear panel jumps out
+C14,Living room,Painted window trim,3 years,4,Old screw holes filled. Paint even,3,Tape on 3 sides. Bare stripe just as wide on 4th
+C15,Den,Built-in bench,12 years,4,Even blue except one ink dot,3,Dot gone. Pale blue except under seat pad
+C16,Patio,Screen door,2 years,4,Mesh tight in frame,2,"Square flap cut in mesh near bottom, edges taped"
+C17,Dining nook,Wood sill,3 years,4,One tiny pit at right end. Rest smooth,4,Pinpoint nicks at both ends
+C18,Mudroom,Porcelain tile,7 years,4,4 mm nick shaped like a half moon at drain,4,"Crescent chip beside drain, 4 mm"
+C19,Pantry,Wire shelving,4 years,4,All four racks in place,2,Top rack missing. Cut ends still in clips
+C20,Hallway,Linen cupboard,8 years,3,Left door rubs. Right latches fine,3,Left still catches. Right springs back open
+C21,Living room,Oak floor finish,8 years,4,Even sheen across boards,3,Finish worn dull along route to patio
+C22,Bathroom,Porcelain basin,3 years,5,Rim smooth all round,3,"Front rim chipped, thumb size. Dark base shows"
+C23,Kitchen,Oven door,7 years,4,Seal pliable. Shuts snug,3,"Seal split at corners, hot air leaking out"
+C24,Bedroom,Wall behind shelving,14 months,5,Old damp area at base sealed. Dry now,3,Base dry. Speckled rectangle matches dots on back of shelf
+C25,Hallway,Runner,6 years,4,"Pile even, edges flat",3,Pile flattened at both ends. Binding a bit fuzzy
+C26,Dining nook,Double glazing,9 years,5,Lower pane replaced after crack. Both clear,3,Fog on upper glass won't wipe off either side
+C27,Kitchen,Sheet vinyl,5 years,4,Bubble at pantry. Rest flat,3,"Bubble same. Twin grooves out from fridge, ridges at ends"
+C28,Bathroom,Shower screen,6 years,4,White ring at base. Slides easily,4,"Ring still there, panel drags halfway across"
+C29,Entry,Brass push plate,13 years,4,Brushed finish. Dent at top,3,Dent same. Mirror shine at palm height only
+C30,Kitchen,Butcher block,8 months,5,Just oiled. Top smooth,3,No burns. Crossed cuts by range catch my nail

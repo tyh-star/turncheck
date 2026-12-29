@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "description": "Ordered English keywords and short phrases. Developed with the project workbook. No item IDs, case lookups or model calls.",
+  "rating_gate": {
+    "fields": ["move_in_rating", "move_out_rating"],
+    "valid_values": [1, 2, 3, 4, 5],
+    "parse": "Accept integers or trimmed single-digit strings in valid_values. Check both fields before comparing. A blank is missing.",
+    "missing_or_invalid": "cannot compare",
+    "higher_at_move_out": "improved",
+    "unchanged": "no change",
+    "lower_at_move_out": "apply rules"
+  },
+  "input": "move_out_note",
+  "instructions": [
+    "Only a lower rating reaches the rules. All other gate results are terminal statuses without a three-way label.",
+    "Lowercase the input, using an empty string for a missing note. Apply replace_all in order, globally, then trim.",
+    "Use ECMAScript regex. For each pattern p, search with boundary + '(?:' + p + ')' + boundary.",
+    "Read rules from top to bottom. Return the first label with any match anywhere in the normalized note. If none match, return default."
+  ],
+  "boundary": "\\b",
+  "replace_all": [
+    {"pattern": "['’]", "replacement": ""},
+    {"pattern": "[^a-z0-9]+", "replacement": " "},
+    {"pattern": "\\b(?:no|not|without|never)(?: signs? of| evidence of| any)?(?: visible| fresh| new| active| further)? (?:damaged?|impact|cracks?|cracked|holes?|broken|missing|burns?|chips?|chipped|leaks?|leaking|drips?|dripping|stains?|scratches|mou?ld|loose|damp|wet|rust|dents?)\\b", "replacement": " "},
+    {"pattern": "\\b(?:old|pre existing|preexisting|prior|previous|original) (?:cracks?|holes?|burns?|chips?|leaks?|stains?|scratches|dents?|damage)\\b", "replacement": " "},
+    {"pattern": " +", "replacement": " "}
+  ],
+  "rules": [
+    {
+      "label": "damage",
+      "cue": "Physical force, misuse or an alteration",
+      "patterns": [
+        "kick(?:ed|s)? in|punch(?:ed|es)?|fist sized|pried|forced open|impact|struck|smashed|rammed",
+        "ripped out|torn (?:off|out)|yanked|pulled (?:off|out)|cut out|drilled|hacked|carved",
+        "(?:pet|dog|cat|puppy|claw) (?:marks?|scratches|stains?|urine|bites?|chewed)|chew(?:ed| marks?)|clawed",
+        "cigarette|hot (?:pan|pot|iron)|knife (?:cuts?|marks?)|graffiti|permanent marker|paint spill|grease fire",
+        "(?:tenant|occupant|resident) (?:removed|broke|bent|took|cut|spilled|hit|dropped|drilled)"
+      ]
+    },
+    {
+      "label": "maintenance",
+      "cue": "Building source, plumbing, moisture or failed component",
+      "patterns": [
+        "from (?:above|upstairs|roof|the roof|unit above|next door)|settling|settlement|foundation|structural|water ingress",
+        "leak(?:s|ed|ing|y)?|drip(?:s|ped|ping)?|seep(?:s|age|ing)?|burst pipe|back(?:ed|ing) up|overflow from above",
+        "water (?:marks?|stains?|damage)|damp(?:ness)?|wet|condensation|mou?ld(?:y)?|mildew|black spots?|rot(?:ted|ting)?",
+        "rust(?:y|ed|ing)?|corro(?:ded|sion)|blown seal|failed seal|(?:worn|broken|perished) (?:washer|gasket|seal|bearing|spring|motor|hinge|pump|valve|compressor|thermostat)",
+        "(?:motor|seal|pump|spring|pipe|thermostat|valve|compressor) (?:is |has )?(?:broken|broke|split|gone|cracked|seized|failed|quit)|end of (?:its )?(?:service |useful )?life",
+        "short circuit|sparks?|sparking|trips? (?:the )?breaker|burning smell|scorched wiring|overheat(?:s|ing|ed)?"
+      ]
+    },
+    {
+      "label": "damage",
+      "cue": "Distinct physical loss or severe marks",
+      "patterns": [
+        "burn(?:t|s|ed)?|scorch(?:ed|es)?|melted|charred|gouge[ds]?|punctur(?:e|es|ed)|shatter(?:s|ed)?|smashed|snapped|splintered",
+        "(?:deep|large|big|wide|oversized|anchor|ragged|through|punched) (?:nail |screw )?(?:holes?|dents?|scratches|scratch|cracks?|cuts?)|hole through",
+        "missing|(?:is|are|now) gone|taken off|ripped|torn|tore|broken off|broken (?:glass|pane|tile|slats?)|crushed|bent in half"
+      ]
+    },
+    {
+      "label": "maintenance",
+      "cue": "Function, stability or service failure",
+      "patterns": [
+        "(?:wont|cant|doesnt|dont|cannot|fails? to|unable to|no longer|does not|will not|not|stopped|barely) (?:work|run|turn|spin|start|open|close|shut|lock|latch|drain|flush|heat|cool|light|seal|hold|stay|dry|respond)[a-z]*",
+        "(?:shuts?|cuts?|switches?|turns?) (?:itself )?(?:off|out)|stops? mid|stalls?|stuck|jams?|sticks|binding|clog(?:ged|s)?|blocked|slow drain|drains? slowly|low (?:pressure|flow)|runs? constantly",
+        "no (?:power|heat|hot water|airflow|suction|response)|dead|failed|faulty|failure|intermittent|flicker(?:s|ing)?|beep(?:s|ing)?",
+        "noisy|loud|rattl(?:e|es|ing)|hum(?:s|ming)|grind(?:s|ing)|squeak(?:s|y|ing)?|buzz(?:es|ing)?|vibrat(?:es|ing)",
+        "loose|unstable|unsafe|wobbl(?:y|es|ing)|shaky|sag(?:s|ging)?|lift(?:s|ing)|buckl(?:ed|ing)|warped|draf(?:t|ty)|draught|peeling|blister(?:s|ing)?"
+      ]
+    },
+    {
+      "label": "normal wear",
+      "cue": "Minor cosmetic marks or gradual surface wear",
+      "patterns": [
+        "(?:small|tiny|fine|minor|faint|light|shallow|surface|hairline|superficial) (?:nail |pin |picture |paint )?(?:holes?|scratches|scratch|marks?|scuffs?|cracks?|chips?|dents?|lines?|stains?)",
+        "pinholes?|(?:picture|pin|nail|thumbtack) holes?|scuff(?:s|ed|ing)?|rub marks?|fine lines?|hairline|fray(?:ing|ed)?",
+        "fad(?:e|ed|es|ing)|dull(?:er|ed|ing|ness)?|discolou?r(?:ed|ation)|yellow(?:ed|ing)|sun bleach(?:ed|ing)|tarnish(?:ed)?",
+        "wear|worn|traffic|walkway|thinn(?:ing|er)|flattened|matted|polished|threadbare|everyday use|ageing|aging"
+      ]
+    },
+    {
+      "label": "damage",
+      "cue": "Other localized breakage, marks or loss",
+      "patterns": [
+        "holes?|crack(?:s|ed)?|chip(?:s|ped)?|dent(?:s|ed)?|split|broken|broke|bent|tore|tears?|cuts?|scrap(?:e|es|ed)|scratch(?:es|ed)?",
+        "stain(?:s|ed)?|spill(?:s|ed)?|bleach marks?|ink|sticky residue|paint splatter|painted over|removed|stripped|damage[d]?"
+      ]
+    }
+  ],
+  "default": "normal wear"
+}
