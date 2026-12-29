@@ -1,0 +1,27 @@
+# Local data and secrets
+/data/
+/input/
+.env
+.env.*
+*.key
+application-local.*
+
+# Notes that never belong in the repo
+/notes/
+/prompts/
+/private/
+*rubric*
+*strategy*
+
+# Build output
+/target/
+node_modules/
+/frontend/dist/
+*.log
+*.tsbuildinfo
+
+# Editors
+.idea/
+.vscode/
+.claude/
+*.iml

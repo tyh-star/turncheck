@@ -1,0 +1,29 @@
+server:
+  port: 8080
+  # Only this computer can open the app, because it has no sign-in.
+  # To use a real phone on a trusted network, start with --server.address=0.0.0.0
+  address: 127.0.0.1
+
+spring:
+  application:
+    name: turncheck
+  datasource:
+    url: jdbc:h2:file:${turncheck.data-dir}/turncheck
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+  main:
+    banner-mode: "off"
+
+turncheck:
+  data-dir: ./data
+  ai:
+    model: claude-sonnet-5-6
+    effort: medium
+    api-key: ${ANTHROPIC_API_KEY:}
