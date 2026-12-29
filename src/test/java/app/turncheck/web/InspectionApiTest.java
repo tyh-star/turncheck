@@ -48,6 +48,7 @@ class InspectionApiTest {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("turncheck.data-dir", () -> data.toString().replace('\\', '/'));
+        registry.add("turncheck.evals-dir", () -> data.resolve("evals").toString().replace('\\', '/'));
         registry.add("spring.datasource.url", () -> "jdbc:h2:mem:flow;DB_CLOSE_DELAY=-1");
     }
 
@@ -215,6 +216,19 @@ class InspectionApiTest {
         assertTrue(send(409, post("/api/suggestions")).get("message").asString().contains("no API key"));
         decide(200, 1, "MAINTENANCE", "");
         assertTrue(item(view(), 1).get("decision").get("aiLabel").isNull());
+    }
+
+    @Test
+    void passesOnTheEvaluationFileAsItIsNow() throws Exception {
+        assertTrue(send(200, get("/api/evaluation")).get("results").isNull(), "no file, no evaluation");
+        Path file = Files.createDirectories(data.resolve("evals")).resolve("results.json");
+        Files.writeString(file, "{\"model\":\"first\"}");
+        assertEquals("first", send(200, get("/api/evaluation")).get("results").get("model").asString());
+        Files.writeString(file, "{\"model\":\"second\"}");
+        assertEquals("second", send(200, get("/api/evaluation")).get("results").get("model").asString());
+        Files.writeString(file, "{");
+        send(409, get("/api/evaluation"));
+        Files.delete(file);
     }
 
     /** Uses the official workbook when it is present on this computer. It is never part of the repository. */

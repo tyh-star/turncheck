@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from './api'
 import { Button, ErrorNotice, Sheet } from './parts/basics'
 import { CheckLog } from './pages/CheckLog'
+import { Evaluation } from './pages/Evaluation'
 import { MoveIn } from './pages/MoveIn'
 import { MoveOut } from './pages/MoveOut'
 import { Report } from './pages/Report'
@@ -14,6 +15,11 @@ const STEPS = [
   { path: 'move-out', name: 'Move-out', more: ' entry' },
   { path: 'review', name: 'Review', more: '' },
   { path: 'report', name: 'Report', more: '' },
+]
+
+const ABOUT_AI = [
+  { path: 'check-log', name: 'AI check log', needsRecord: true },
+  { path: 'evaluation', name: 'Evaluation', needsRecord: false },
 ]
 
 export default function App() {
@@ -77,22 +83,26 @@ export default function App() {
               ))}
             </nav>
           )}
-          {loaded && (
-            <a
-              href="#/check-log"
-              aria-current={current === 'check-log' ? 'page' : undefined}
-              className="ml-auto hidden min-h-11 border-b-4 border-transparent pt-2.5 text-white/80 hover:text-white aria-[current]:border-marker aria-[current]:text-white lg:block"
-            >
-              AI check log
-            </a>
-          )}
+          <nav aria-label="About the AI" className="ml-auto hidden gap-6 lg:flex">
+            {ABOUT_AI.filter((page) => loaded || !page.needsRecord).map((page) => (
+              <a
+                key={page.path}
+                href={`#/${page.path}`}
+                aria-current={current === page.path ? 'page' : undefined}
+                className="min-h-11 border-b-4 border-transparent pt-2.5 text-white/80 hover:text-white aria-[current]:border-marker aria-[current]:text-white"
+              >
+                {page.name}
+              </a>
+            ))}
+          </nav>
         </div>
       </header>
       {error && (
         <div className="mx-auto max-w-[1180px] px-5 pt-4 print:hidden"><ErrorNotice error={error} /></div>
       )}
       <div className="pb-16 sm:pt-6 print:p-0">
-        {!loaded || current === 'move-in' ? <MoveIn />
+        {current === 'evaluation' ? <Evaluation />
+          : !loaded || current === 'move-in' ? <MoveIn />
           : current === 'move-out' ? <MoveOut room={rest[0]} />
           : current === 'review' ? <Review />
           : current === 'report' ? <Report />

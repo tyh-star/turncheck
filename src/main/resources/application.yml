@@ -24,6 +24,7 @@ spring:
 
 turncheck:
   data-dir: ./data
+  evals-dir: ./evals
   ai:
     model: claude-sonnet-5-6
     effort: medium

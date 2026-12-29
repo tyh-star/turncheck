@@ -63,6 +63,7 @@ export const api = {
   undoDecision: (id: number): Changed => inOrder(() => request('DELETE', `/items/${id}/decision`)),
   finalize: (): Changed => inOrder(() => request('POST', '/report/finalize')),
   reopen: (): Changed => inOrder(() => request('POST', '/report/reopen')),
+  evaluation: (): Promise<{ results: unknown }> => request('GET', '/evaluation'),
   log: (): Promise<LoggedAttempt[]> => request('GET', '/suggestions/log'),
 }
 
