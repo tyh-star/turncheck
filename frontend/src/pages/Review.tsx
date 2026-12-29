@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
-import { NoteText } from '../parts/NoteText'
+import { Highlighted, NoteText } from '../parts/NoteText'
 import { PhotoRow } from '../parts/Photos'
 import { allItems, useAction, useInspection } from '../state'
 import type { FinalLabel, Item, Label } from '../types'
@@ -151,7 +151,7 @@ function Record({ item }: { item: Item }) {
 
 function Age({ item }: { item: Item }) {
   if (!item.age) return <>not given</>
-  return item.suggestion?.quotes.includes(item.age) ? <mark className="text-ink">{item.age}</mark> : <>{item.age}</>
+  return <Highlighted text={item.age} quotes={item.suggestion?.quotes} />
 }
 
 function Side({ title, note, photos, children }: { title: string; note: ReactNode; photos: ReactNode; children: ReactNode }) {
@@ -178,6 +178,8 @@ function Decide({ item }: { item: Item }) {
       : suggestion?.status === 'REPEATS_EXISTING' ? 'NO_NEW_ISSUE'
       : null
   const choices: FinalLabel[] = same ? [...LABELS, 'NO_NEW_ISSUE'] : LABELS
+  // With a suggestion to accept, the other labels are one short row. Without one, each explains itself.
+  const compact = suggested !== null && !decision
   const choose = async (label: FinalLabel) => {
     if (await run(() => api.decide(item.id, label, note))) setChanging(false)
   }
@@ -201,18 +203,19 @@ function Decide({ item }: { item: Item }) {
               {suggested === 'NO_NEW_ISSUE' ? 'Confirm: no new issue' : `Accept: ${LABEL_WORDS[suggested]}`}
             </Button>
           )}
-          <div className="space-y-2">
-            {suggested && !decision && <p className="text-[0.95rem]">Or change it to:</p>}
+          {compact && <p className="text-[0.95rem]">Or change it to:</p>}
+          <div className={compact ? 'flex flex-wrap gap-2' : 'space-y-2'}>
             {choices.filter((c) => decision || c !== suggested).map((c) => (
               <button
                 key={c}
                 type="button"
                 aria-pressed={decision?.finalLabel === c}
                 onClick={() => choose(c)}
-                className="block min-h-11 w-full rounded-[3px] border border-ink/55 bg-paper px-3 py-1.5 text-left hover:bg-tint disabled:opacity-50 aria-pressed:border-2 aria-pressed:border-pen"
+                title={compact && c !== 'NO_NEW_ISSUE' ? LABEL_MEANINGS[c] : undefined}
+                className={`block min-h-11 rounded-[3px] border border-ink/55 bg-paper px-3 py-1.5 hover:bg-tint disabled:opacity-50 aria-pressed:border-2 aria-pressed:border-pen ${compact ? 'flex-1 text-center whitespace-nowrap' : 'w-full text-left'}`}
               >
                 <strong>{LABEL_WORDS[c]}</strong>
-                <span className="block text-[0.92rem] leading-snug text-soft">{c === 'NO_NEW_ISSUE' ? 'the note adds nothing to the move-in record' : LABEL_MEANINGS[c]}</span>
+                {!compact && <span className="block text-[0.92rem] leading-snug text-soft">{c === 'NO_NEW_ISSUE' ? 'the note adds nothing to the move-in record' : LABEL_MEANINGS[c]}</span>}
               </button>
             ))}
           </div>

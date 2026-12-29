@@ -56,7 +56,8 @@ public class SuggestionService {
             try {
                 reply = model.ask(Prompts.system(job), question, Prompts.schema(job));
             } catch (ModelCallException e) {
-                log.warn("AI call failed for \"{} / {}\": {}", facts.room(), facts.item(), e.getMessage());
+                log.warn("AI call failed for \"{} / {}\": {} Cause: {}", facts.room(), facts.item(), e.getMessage(),
+                        rootCause(e));
                 attempts.add(new Attempt(number, AttemptOutcome.CALL_FAILED, "", null, model.modelId(),
                         List.of(new Failure("call", e.getMessage()))));
                 return none(job, "The AI request failed: " + e.getMessage(), attempts);
@@ -109,6 +110,13 @@ public class SuggestionService {
             failures.add(new Failure("output", "The answer is not valid JSON."));
             return null;
         }
+    }
+
+    private static String rootCause(Throwable e) {
+        while (e.getCause() != null) {
+            e = e.getCause();
+        }
+        return e.getClass().getSimpleName() + ": " + e.getMessage();
     }
 
     private static String text(JsonNode root, String field) {
