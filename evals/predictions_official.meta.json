@@ -1,0 +1,8 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_version": "29f730e9007a",
+  "date": "2026-12-29T14:33:36-05:00",
+  "commit": "bde37d49cf0e5dbc4f8441916a731be639c15bb6",
+  "cases": 20,
+  "source": "The 20 official items, answered live in the app. Copied from the stored answers without asking the AI again. The id is the item number."
+}

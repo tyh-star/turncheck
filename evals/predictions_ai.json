@@ -1,0 +1,241 @@
+[ {
+  "id" : "C01",
+  "task" : "new_problem",
+  "prediction" : null,
+  "status" : "no_suggestion",
+  "reason" : "The two readings gave different answers. Reading 1: new problem, maintenance. The bell sounded at move-in but the buzzer is now silent; maintenance fits a fault on nine-year-old controls, though the notes do not say why it stopped. Evidence: \"Bell sounds\", \"Buzzer silent even set to loud\". Reading 2: new problem, normal wear. The bell sounded at arrival but the buzzer is now silent; on controls aged 9 years at arrival, wear seems likeliest, though no cause is recorded and repair may be needed. Evidence: \"Buzzer silent even set to loud\", \"Bell sounds\", \"9 years\".",
+  "evidence" : [ ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C02",
+  "task" : "new_problem",
+  "prediction" : "no change",
+  "status" : "ok",
+  "reason" : "Both notes describe the freezer drawer needing to be lifted to close the last bit, a condition already recorded at move-in.",
+  "evidence" : [ "Needs a lift for last inch", "Raise front a bit to shut it fully" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C03",
+  "task" : "label",
+  "prediction" : "maintenance",
+  "status" : "ok",
+  "reason" : "A screw tip inside the pocket needs fixing and the door groove should be checked; the notes do not say who placed the screw or how it got there.",
+  "evidence" : [ "Slides right into wall", "Stops short. Groove meets screw tip inside pocket" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C04",
+  "task" : "new_problem",
+  "prediction" : "no change",
+  "status" : "ok",
+  "reason" : "The move-out note describes the same condition recorded at move-in: the middle light is not working while the two end lights come on.",
+  "evidence" : [ "Just the two outer lamps come on", "Middle bulb out. Both ends light up" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C05",
+  "task" : "label",
+  "prediction" : "maintenance",
+  "status" : "ok",
+  "reason" : "Sparking and a hot faceplate on a nine-year-old switch point to an electrical fault needing prompt repair; the notes do not show what caused it.",
+  "evidence" : [ "Sparks when flipped on", "Faceplate hot", "9 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C06",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "The chip is unchanged, and a smooth, palm-wide grey area on the inside grip of an 11-year-old handle best fits everyday handling, though the note does not state its cause.",
+  "evidence" : [ "Inside grip smooth grey, palm wide", "Chip same", "11 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C07",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "The move-out note records a dropped pan and a star crack on a cooktop noted as smooth at move-in, which goes beyond everyday use.",
+  "evidence" : [ "Pan dropped on corner", "Star crack across front ring", "Top smooth, all rings heat" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C08",
+  "task" : "new_problem",
+  "prediction" : "no change",
+  "status" : "ok",
+  "reason" : "The lighter window-facing edge appears to describe the same pale stripe on the sun side that was recorded at move-in, with the rating unchanged.",
+  "evidence" : [ "Pale stripe down sun side", "Window-facing edge lighter than rest" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C09",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "Fading near the hem on a shade that was 5 years old at move-in, and still rolls up fine, is consistent with age and light exposure in everyday use.",
+  "evidence" : [ "Blue faded to grey near hem", "rolls up fine", "5 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C10",
+  "task" : "label",
+  "prediction" : "maintenance",
+  "status" : "ok",
+  "reason" : "The floor drain now backs up when the tub empties, which points to a drain problem needing landlord attention; the notes do not say what is causing the backup.",
+  "evidence" : [ "Drain below dry", "Floor drain backs up when tub empties" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C11",
+  "task" : "label",
+  "prediction" : "maintenance",
+  "status" : "ok",
+  "reason" : "Moisture now beads on the bend as the basin drains, which suggests a leak in a 16-year-old pipe needing repair; the cause of the green dots is not recorded.",
+  "evidence" : [ "Green dots on bend bead up as basin empties", "16 years", "Pipe dry after test" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C12",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "Splits at the fold on a 7 years old door sweep fit wear from age and use, though the notes do not say what caused them.",
+  "evidence" : [ "7 years", "Rubber meets threshold end to end", "Two fins split at fold" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C13",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "The track was straight at move-in but now has two square dents that pinch it, which points to damage rather than everyday wear, though the notes do not say what caused them.",
+  "evidence" : [ "Track straight", "Track pinched at two square dents", "Rear panel jumps out" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C14",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "A bare stripe matching the tape's width, on trim noted as even at move-in, suggests tape removal took off paint, though the note does not say how it happened.",
+  "evidence" : [ "Tape on 3 sides", "Bare stripe just as wide on 4th", "Paint even" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C15",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "Paler colour everywhere except under the seat pad suggests gradual fading on a 12-year-old bench, though the notes do not say whether removing the ink dot affected the colour.",
+  "evidence" : [ "Even blue except one ink dot", "Pale blue except under seat pad", "12 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C16",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "A square flap cut into mesh that was tight at move-in points to deliberate alteration beyond everyday use, though the notes do not say who cut it or why.",
+  "evidence" : [ "Mesh tight in frame", "Square flap cut in mesh near bottom, edges taped" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C17",
+  "task" : "new_problem",
+  "prediction" : "new problem",
+  "status" : "ok",
+  "reason" : "Nicks at the left end are new since the rest was smooth at move-in; their pinpoint size suggests everyday wear, though the notes do not say what caused them.",
+  "evidence" : [ "One tiny pit at right end. Rest smooth", "Pinpoint nicks at both ends" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C18",
+  "task" : "new_problem",
+  "prediction" : "no change",
+  "status" : "ok",
+  "reason" : "The move-out note describes a crescent-shaped 4 mm chip by the drain, which matches the half-moon nick of the same size recorded at move-in.",
+  "evidence" : [ "4 mm nick shaped like a half moon at drain", "Crescent chip beside drain, 4 mm" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C19",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "The top rack was in place at move-in and is now missing with cut ends left in the clips, which is not everyday wear, though who cut it is not recorded.",
+  "evidence" : [ "All four racks in place", "Top rack missing", "Cut ends still in clips" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C20",
+  "task" : "new_problem",
+  "prediction" : "new problem",
+  "status" : "ok",
+  "reason" : "The right door now springs open after latching fine at move-in; age suggests everyday wear, though the cause is not recorded and the latch may need repair.",
+  "evidence" : [ "Right latches fine", "Right springs back open", "8 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C21",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "Dulling along the route to the patio on an eight-year-old floor that previously had an even sheen is consistent with everyday foot traffic, with no scratches or gouges noted.",
+  "evidence" : [ "worn dull along route to patio", "8 years", "Even sheen across boards" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C22",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "A thumb-size chip on a rim recorded as smooth at move-in points to an impact beyond everyday use, though the notes do not say how it happened.",
+  "evidence" : [ "Rim smooth all round", "Front rim chipped, thumb size. Dark base shows" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C23",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "A seal splitting at the corners on a door already 7 years old at move-in best fits age and everyday use, though the cause is not recorded and the leak needs repair.",
+  "evidence" : [ "Seal split at corners, hot air leaking out", "Seal pliable. Shuts snug", "7 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C24",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "The marks appear linked to the shelving while the old damp base stays dry, but check what the dots are, whether mould or transfer, and who placed the shelving.",
+  "evidence" : [ "Base dry", "Speckled rectangle matches dots on back of shelf" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C25",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "Flattened pile and slightly fuzzy binding on a six-year-old runner are consistent with everyday foot traffic and age, with no stains, tears or burns noted.",
+  "evidence" : [ "Pile flattened at both ends", "Binding a bit fuzzy", "6 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C26",
+  "task" : "label",
+  "prediction" : "maintenance",
+  "status" : "ok",
+  "reason" : "Fogging that cannot be wiped from either side suggests a failed seal in the upper unit, which the landlord would need to fix, though the inspector did not confirm the cause.",
+  "evidence" : [ "Fog on upper glass won't wipe off either side", "9 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C27",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "The bubble is unchanged, while new paired grooves with end ridges near the fridge suggest dragging beyond everyday use, though the notes do not record what made them or who.",
+  "evidence" : [ "Bubble same", "Twin grooves out from fridge, ridges at ends" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C28",
+  "task" : "new_problem",
+  "prediction" : "new problem",
+  "status" : "ok",
+  "reason" : "The panel now drags although it slid easily at move-in, so the sliding parts likely need servicing; the cause is not recorded and age-related wear is possible.",
+  "evidence" : [ "panel drags halfway across", "Slides easily", "6 years" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C29",
+  "task" : "label",
+  "prediction" : "normal wear",
+  "status" : "ok",
+  "reason" : "The shine at palm height is consistent with hands pushing the plate in everyday use, which polishes a brushed finish, and the dent was already there at move-in.",
+  "evidence" : [ "Brushed finish", "Dent same", "Mirror shine at palm height only" ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "C30",
+  "task" : "label",
+  "prediction" : "damage",
+  "status" : "ok",
+  "reason" : "The top was smooth at move-in and relatively new, and now has crossed cuts deep enough to catch a nail, suggesting cutting beyond everyday wear, though their number and extent are unrecorded.",
+  "evidence" : [ "Top smooth", "Crossed cuts by range catch my nail", "8 months" ],
+  "rejected_attempts" : [ ]
+} ]

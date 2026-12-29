@@ -1,0 +1,253 @@
+[
+  {
+    "id": "2",
+    "task": "label",
+    "prediction": "normal wear",
+    "status": "ok",
+    "reason": "A few small scuffs near hooks are consistent with everyday use of that area, even on walls freshly painted before move-in.",
+    "evidence": [
+      "A few small scuffs",
+      "near the hooks",
+      "Fresh paint"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "3",
+    "task": "label",
+    "prediction": "damage",
+    "status": "ok",
+    "reason": "A working alarm is now missing, which is not everyday wear; the notes do not say who removed it or why, and it needs replacing urgently for safety.",
+    "evidence": [
+      "Alarm is gone, only the bracket is left",
+      "Tested, working"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "4",
+    "task": "label",
+    "prediction": "damage",
+    "status": "ok",
+    "reason": "A deep burn on laminate that was only 1 year old with no marks at move-in goes beyond everyday use, though the note does not say how it happened.",
+    "evidence": [
+      "no marks",
+      "Deep burn mark, 10 cm wide",
+      "1 year"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "5",
+    "task": "label",
+    "prediction": "normal wear",
+    "status": "ok",
+    "reason": "Six small nail holes from hanging pictures are consistent with everyday living, although the walls were freshly painted at move-in and the rating dropped only from excellent to good.",
+    "evidence": [
+      "Fresh paint",
+      "Six small nail holes from pictures"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "6",
+    "task": "label",
+    "prediction": "damage",
+    "status": "ok",
+    "reason": "Snapped-off slats on blinds rated good at move-in suggest damage beyond everyday use, though age of 3 years may contribute and the cause is not recorded.",
+    "evidence": [
+      "Three blind slats snapped off",
+      "3 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "7",
+    "task": "label",
+    "prediction": "maintenance",
+    "status": "ok",
+    "reason": "A heater shutting off after a few minutes suggests a functional fault needing landlord inspection, though the cause is not recorded and nothing indicates tenant damage.",
+    "evidence": [
+      "Shuts off after a few minutes",
+      "6 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "8",
+    "task": "new_problem",
+    "prediction": "no change",
+    "status": "ok",
+    "reason": "The move-out note describes light scratches, which were already recorded on the countertop at move-in, and mentions no new problem.",
+    "evidence": [
+      "Light scratches",
+      "Older, light scratches"
+    ],
+    "rejected_attempts": [
+      {
+        "raw_output": "{\"quotes\":[\"Light scratches\",\"Older, light scratches\"],\"finding\":\"repeats_existing\",\"reason\":\"The move-out note records light scratches on the kitchen countertop, which the arrival note already described, with the same score of 3 and nothing new reported.\",\"label\":\"none\"}",
+        "check": "number: The reason uses the number 3, which is not in this item's record."
+      }
+    ]
+  },
+  {
+    "id": "9",
+    "task": "label",
+    "prediction": "damage",
+    "status": "ok",
+    "reason": "A door torn off and missing from cabinets rated good at move-in points to damage beyond everyday use, though the note does not say how it happened or whether age weakened the hinge.",
+    "evidence": [
+      "torn off its hinge and missing",
+      "12 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "11",
+    "task": "label",
+    "prediction": null,
+    "status": "no_suggestion",
+    "reason": "The two readings gave different answers. Reading 1: normal wear. A worn washer causing a slow drip on a 12-year-old tap fits wear from use and age, and the note records nothing suggesting tenant damage, though the tap needs repair. Evidence: \"worn washer\", \"Slow drip\", \"12 years\". Reading 2: maintenance. The slow drip is an active fault needing landlord repair; the worn washer and tap age of 12 years on arrival also point to normal wear as its cause. Evidence: \"Slow drip\", \"worn washer\", \"12 years\".",
+    "evidence": [],
+    "rejected_attempts": []
+  },
+  {
+    "id": "13",
+    "task": "label",
+    "prediction": "normal wear",
+    "status": "ok",
+    "reason": "A dull patch in front of the stove on five-year-old vinyl is most consistent with everyday foot traffic, though the note does not say whether there is scorching, gouging or residue.",
+    "evidence": [
+      "Dull patch in front of the stove",
+      "5 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "14",
+    "task": "label",
+    "prediction": "normal wear",
+    "status": "ok",
+    "reason": "Faded grout on a bathtub and tile area that was already 10 years old at move-in is consistent with everyday use and age, with nothing noted suggesting tenant damage.",
+    "evidence": [
+      "Grout is faded",
+      "10 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "15",
+    "task": "label",
+    "prediction": "maintenance",
+    "status": "ok",
+    "reason": "The move-out note attributes the water stain to a leak reported in unit 310 above, which points to a repair need rather than wear or tenant damage to this bathroom ceiling.",
+    "evidence": [
+      "Water stain",
+      "from the leak reported in unit 310 above"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "16",
+    "task": "new_problem",
+    "prediction": "new problem",
+    "status": "ok",
+    "reason": "The move-out note records a new 1 cm chip not noted at move-in; a chip suggests damage beyond everyday use, though the note does not say how it happened.",
+    "evidence": [
+      "New chip on the edge of the sink, 1 cm"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "17",
+    "task": "label",
+    "prediction": "damage",
+    "status": "ok",
+    "reason": "The 3-year-old towel bar, rated excellent at move-in, was pulled out leaving two large holes, which suggests damage, though the note does not say how it came loose.",
+    "evidence": [
+      "Pulled out of the wall",
+      "two large holes left",
+      "3 years"
+    ],
+    "rejected_attempts": [
+      {
+        "raw_output": "{\"quotes\":[\"Pulled out of the wall\",\"two large holes left\",\"5 (excellent)\"],\"reason\":\"A towel bar rated excellent at move-in was pulled from the wall leaving two large holes, which suggests damage, though the note does not say how it came loose.\",\"label\":\"damage\"}",
+        "check": "quote: The quoted words \"5 (excellent)\" do not appear in this item's notes or age."
+      }
+    ]
+  },
+  {
+    "id": "18",
+    "task": "label",
+    "prediction": "maintenance",
+    "status": "ok",
+    "reason": "The fan was already noisy at move-in and is 10 years old, so it likely needs landlord repair or replacement, though the cause of it barely turning is not recorded.",
+    "evidence": [
+      "10 years",
+      "Noisy",
+      "Barely turns"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "19",
+    "task": "label",
+    "prediction": "normal wear",
+    "status": "ok",
+    "reason": "Thinning along a walkway on a carpet that was already 9 years old and faded at move-in is consistent with everyday foot traffic and age.",
+    "evidence": [
+      "Worn thin along the walkway",
+      "Older carpet, some fading",
+      "9 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "20",
+    "task": "label",
+    "prediction": "damage",
+    "status": "ok",
+    "reason": "A fist-sized hole goes beyond everyday use or age, even on a 9 years old door rated good at move-in, though the note does not say how it happened.",
+    "evidence": [
+      "Fist-sized hole in the door",
+      "9 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "23",
+    "task": "label",
+    "prediction": "maintenance",
+    "status": "ok",
+    "reason": "A wet frame and black spots suggest a moisture or possible mould problem for the landlord to check, though the source of the water is not recorded.",
+    "evidence": [
+      "Wet frame, black spots on the sill",
+      "9 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "24",
+    "task": "label",
+    "prediction": "normal wear",
+    "status": "ok",
+    "reason": "Light scratches on the lid of a 4-year-old appliance are consistent with everyday use, though the notes do not say how they occurred.",
+    "evidence": [
+      "Light scratches on the lid",
+      "4 years"
+    ],
+    "rejected_attempts": []
+  },
+  {
+    "id": "25",
+    "task": "label",
+    "prediction": "maintenance",
+    "status": "ok",
+    "reason": "A loose railing is a safety problem for the landlord to fix, though the notes do not say why it came loose or whether tenant use played a part.",
+    "evidence": [
+      "Loose, moves when you lean on it",
+      "9 years"
+    ],
+    "rejected_attempts": []
+  }
+]
