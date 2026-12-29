@@ -13,7 +13,9 @@ import java.io.PrintStream;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -98,6 +100,24 @@ class EvaluationRunTest {
     }
 
     @Test
+    void savesAndPrintsEachCaseAsSoonAsItIsAnswered() throws IOException {
+        List<Integer> savedWhenAsked = new ArrayList<>();
+        ScriptedModel watched = new ScriptedModel() {
+            @Override
+            public synchronized Reply ask(String system, String user, Map<String, Object> schema) throws ModelCallException {
+                savedWhenAsked.add(Files.exists(folder.resolve(EvaluationRun.UNFINISHED))
+                        ? read(EvaluationRun.UNFINISHED).get("answered").size() : 0);
+                return super.ask(system, user, schema);
+            }
+        };
+        watched.answer(DAMAGE).answer(DAMAGE).answer(NEW).answer(NEW);
+        run(HEADER + SHELF + RUG, watched);
+        assertEquals(List.of(0, 0, 1, 1), savedWhenAsked, "the first case is on disk before the second is asked");
+        assertTrue(printed.toString().contains("Case s1: ok (1 of 2)"), printed.toString());
+        assertTrue(printed.toString().contains("Case r1: ok (2 of 2)"), printed.toString());
+    }
+
+    @Test
     void neverReplacesOrMixesResults() throws IOException {
         model.answer(DAMAGE).fail("down");
         assertThrows(EvaluationException.class, () -> run(HEADER + SHELF));
@@ -150,6 +170,10 @@ class EvaluationRunTest {
     }
 
     private JsonNode run(String csv) throws IOException {
+        return run(csv, model);
+    }
+
+    private JsonNode run(String csv, ScriptedModel model) throws IOException {
         Path file = Files.writeString(folder.resolve("cases.csv"), csv);
         new EvaluationRun(new SuggestionService(model), "medium", "abc123", 1, new PrintStream(printed)).run(file, folder);
         return read(EvaluationRun.PREDICTIONS);

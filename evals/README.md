@@ -25,7 +25,7 @@ Every case goes through the same service, prompts, two readings and checks as th
 
 Two readings that both find a new problem but give it different labels do not agree. The app treats them the same way.
 
-If the service fails, the run stops with an error and writes no predictions. Cases that already have a result are kept in `predictions_ai.unfinished.json`, and the same command continues with the rest. Finished predictions are never replaced: move them away before a new run.
+If the service fails, the run stops with an error and writes no predictions. Each case is printed and saved to `predictions_ai.unfinished.json` as soon as it is answered, so after a failure or a sudden stop the same command continues with the rest. Finished predictions are never replaced: move them away before a new run.
 
 ## 2. Score them
 

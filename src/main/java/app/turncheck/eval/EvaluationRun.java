@@ -8,6 +8,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -26,12 +27,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * Sends every case through the same {@link SuggestionService} as the app and writes predictions_ai.json.
  *
- * <p>A service failure stops the run and leaves no predictions file. The cases already answered are kept in
- * a separate file, so starting again continues the run and no answered case is asked again.
+ * <p>Each case is saved to a separate file and printed as soon as it is answered. A service failure or a sudden
+ * stop leaves no predictions file, and starting again continues the run without asking an answered case again.
  */
 class EvaluationRun {
 
@@ -88,9 +90,16 @@ class EvaluationRun {
         Map<String, Prediction> answered = continued(folder.resolve(UNFINISHED), about);
         out.println("Model " + about.model() + ", prompts " + about.prompt_version() + ", commit " + about.commit());
         List<CaseFile.Case> open = input.cases().stream().filter(c -> !answered.containsKey(c.id())).toList();
-        String failure = ask(open, answered);
+        String failure = ask(open, (item, prediction) -> {
+            synchronized (answered) {
+                answered.put(item.id(), prediction);
+                write(folder.resolve(UNFINISHED), new Unfinished(about, inOrder(input, answered)));
+                out.println("Case " + item.id() + ": " + prediction.status() + " (" + answered.size() + " of "
+                        + input.cases().size() + ")");
+            }
+        });
 
-        List<Prediction> inOrder = input.cases().stream().map(c -> answered.get(c.id())).filter(Objects::nonNull).toList();
+        List<Prediction> inOrder = inOrder(input, answered);
         if (failure != null) {
             write(folder.resolve(UNFINISHED), new Unfinished(about, inOrder));
             throw new EvaluationException("The run stopped: " + failure + "\nNo predictions file was written. "
@@ -103,45 +112,58 @@ class EvaluationRun {
         out.println("Wrote " + inOrder.size() + " records to " + folder.resolve(PREDICTIONS));
     }
 
-    /** Fills in the answers. Returns what went wrong, or null when every case has one. */
-    private String ask(List<CaseFile.Case> cases, Map<String, Prediction> answered) {
-        List<Future<SuggestionResult>> results = new ArrayList<>();
+    /** Receives each answer as it arrives, from several threads. */
+    private interface Keeper {
+        void keep(CaseFile.Case item, Prediction prediction) throws IOException;
+    }
+
+    /** Hands over every answer. Returns what went wrong, or null when every case has one. */
+    private String ask(List<CaseFile.Case> cases, Keeper keeper) throws IOException {
+        List<Future<String>> failures = new ArrayList<>();
         AtomicBoolean stopped = new AtomicBoolean();
         String failure = null;
         try (ExecutorService pool = Executors.newFixedThreadPool(workers)) {
             for (CaseFile.Case item : cases) {
-                results.add(pool.submit(() -> {
+                failures.add(pool.submit(() -> {
                     if (stopped.get()) {
                         return null;
                     }
-                    // The app doesn't ask about an unchanged item without a note, so neither does the evaluation.
-                    SuggestionResult result = item.facts().job().isPresent() ? suggestions.suggest(item.facts()) : null;
-                    if (result != null && result.status() == SuggestionResult.Status.READING_FAILED) {
-                        stopped.set(true);
+                    boolean kept = false;
+                    try {
+                        // The app doesn't ask about an unchanged item without a note, so neither does the evaluation.
+                        SuggestionResult result = item.facts().job().isPresent() ? suggestions.suggest(item.facts()) : null;
+                        if (result != null && result.status() == SuggestionResult.Status.READING_FAILED) {
+                            out.println("Case " + item.id() + ": the service failed, no answer");
+                            return "case " + item.id() + ". " + result.message();
+                        }
+                        keeper.keep(item, result == null ? Prediction.notAsked(item) : Prediction.of(item, result));
+                        kept = true;
+                        return null;
+                    } finally {
+                        if (!kept) {
+                            stopped.set(true);
+                        }
                     }
-                    return result;
                 }));
             }
-            for (int i = 0; i < cases.size(); i++) {
-                CaseFile.Case item = cases.get(i);
-                SuggestionResult result = results.get(i).get();
-                if (result == null) {
-                    if (item.facts().job().isEmpty()) {
-                        answered.put(item.id(), Prediction.notAsked(item));
-                    }
-                } else if (result.status() == SuggestionResult.Status.READING_FAILED) {
-                    failure = failure != null ? failure : "case " + item.id() + ". " + result.message();
-                } else {
-                    answered.put(item.id(), Prediction.of(item, result));
-                }
+            for (Future<String> each : failures) {
+                String message = each.get();
+                failure = failure != null ? failure : message;
             }
         } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException notSaved) {
+                throw notSaved;
+            }
             throw new IllegalStateException(e.getCause());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new EvaluationException("The run was interrupted.");
         }
         return failure;
+    }
+
+    private static List<Prediction> inOrder(CaseFile input, Map<String, Prediction> answered) {
+        return input.cases().stream().map(c -> answered.get(c.id())).filter(Objects::nonNull).toList();
     }
 
     private Map<String, Prediction> continued(Path file, About about) {
@@ -161,7 +183,18 @@ class EvaluationRun {
     private static void write(Path file, Object value) throws IOException {
         Path draft = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(draft, JSON.writeValueAsString(value) + "\n");
-        Files.move(draft, file, StandardCopyOption.REPLACE_EXISTING);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                Files.move(draft, file, StandardCopyOption.REPLACE_EXISTING);
+                return;
+            } catch (FileSystemException e) {
+                // On Windows, another program reading the old file for a moment blocks the replacement.
+                if (attempt == 20) {
+                    throw e;
+                }
+                LockSupport.parkNanos(100_000_000);
+            }
+        }
     }
 
     private static String sha256(byte[] bytes) {
