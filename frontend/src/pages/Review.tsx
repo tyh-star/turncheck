@@ -1,0 +1,284 @@
+import { useState, type ReactNode } from 'react'
+import { api } from '../api'
+import { Button, ErrorNotice, LabelTag, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
+import { NoteText } from '../parts/NoteText'
+import { PhotoRow } from '../parts/Photos'
+import { allItems, useAction, useInspection } from '../state'
+import type { FinalLabel, Item, Label } from '../types'
+import { count, dateTime, LABEL_MEANINGS, LABEL_WORDS, NOTICE, whyNotCompared } from '../words'
+
+const LABELS: Label[] = ['NORMAL_WEAR', 'DAMAGE', 'MAINTENANCE']
+
+export function Review() {
+  const { view } = useInspection()
+  const items = allItems(view)
+  const unsafe = items.filter((i) => i.unsafe)
+  const rest = items.filter((i) => !i.unsafe)
+  const worse = rest.filter((i) => i.outcome === 'WORSE')
+  const sameWithNote = rest.filter((i) => i.outcome === 'SAME' && i.needsDecision)
+  const cannot = rest.filter((i) => i.outcome === 'CANNOT_COMPARE')
+  const better = rest.filter((i) => i.outcome === 'BETTER')
+  const unchanged = rest.filter((i) => i.outcome === 'SAME' && !i.needsDecision)
+  const open = rest.filter((i) => i.outcome === null)
+  const { counts } = view
+
+  if (counts.entered === 0) {
+    return (
+      <Sheet>
+        <PageTitle>What changed</PageTitle>
+        <p>Nothing to compare yet. <a className="text-pen underline" href="#/move-out">Enter the move-out</a> first.</p>
+      </Sheet>
+    )
+  }
+
+  return (
+    <Sheet>
+      <PageTitle aside={<p className="font-semibold" role="status">{counts.decided} of {counts.needDecision} decided</p>}>
+        What changed
+      </PageTitle>
+      <div className="mb-8 space-y-4">
+        <p className="text-[1.1rem]">
+          {counts.entered} of {count(counts.items, 'item')} entered. {counts.worse} got worse, {counts.same} stayed the same,{' '}
+          {counts.better} got better and {counts.cannotCompare} can’t be compared.
+        </p>
+        <Suggestions />
+        <p className="max-w-[80ch] border-y border-ink py-2 font-semibold">{NOTICE}</p>
+      </div>
+
+      <div className="space-y-12">
+        <Section title="Unsafe" intro="Rated 1 at move-out. Look at these first." items={unsafe} />
+        <Section title="Got worse" items={worse} />
+        <Section title="Same rating, with a move-out note" intro="The rating didn’t change, but the note may describe something new." items={sameWithNote} />
+        <Section title="Can’t be compared" intro="A rating is missing, so no change is claimed and no label is suggested." items={cannot} />
+        <Section title="Got better" intro="A change that needs no label." items={better} />
+        <ShortList title="No change" items={unchanged} />
+        <ShortList title="Not entered yet" items={open} />
+      </div>
+
+      <div className="mt-12 border-t-2 border-ink pt-5">
+        {view.blockers.length > 0
+          ? <p>{count(view.blockers.length, 'item')} still {view.blockers.length === 1 ? 'needs' : 'need'} you before the report can be finalized.</p>
+          : <p>Every item is decided.</p>}
+        <a href="#/report" className="mt-3 inline-flex min-h-11 items-center rounded-[3px] bg-pen px-4 font-semibold text-white hover:bg-pen-dark">Go to the report</a>
+      </div>
+    </Sheet>
+  )
+}
+
+function Suggestions() {
+  const { view } = useInspection()
+  const { run, busy, error } = useAction()
+  const { ai } = view
+  if (view.finalizedAt) return <Notice>The report is final. Reopen it on the Report page to change a label.</Notice>
+  if (!ai.available) {
+    return (
+      <Notice>
+        <strong>AI suggestions are unavailable</strong> because no API key is set. You can still choose every label
+        yourself. To turn suggestions on, set ANTHROPIC_API_KEY and start TurnCheck again.
+      </Notice>
+    )
+  }
+  return (
+    <div className="space-y-3">
+      {ai.running ? (
+        <p role="status" className="flex items-center gap-3 font-semibold">
+          <progress value={ai.done} max={ai.total} className="h-2.5 w-52 accent-pen" />
+          Reading notes: {ai.done} of {ai.total}
+        </p>
+      ) : ai.waiting > 0 ? (
+        <Button kind="primary" disabled={busy} onClick={() => run(api.suggestAll)}>
+          Suggest labels for {count(ai.waiting, 'item')}
+        </Button>
+      ) : view.counts.needDecision > 0 ? (
+        <p>Every changed item has been read. <a className="text-pen underline" href="#/check-log">See what the checks caught</a></p>
+      ) : null}
+      <ErrorNotice error={error} />
+    </div>
+  )
+}
+
+function Section({ title, intro, items }: { title: string; intro?: string; items: Item[] }) {
+  if (items.length === 0) return null
+  return (
+    <section>
+      <h2 className="font-serif text-[1.5rem] font-semibold">{title} <span className="font-normal text-soft">({items.length})</span></h2>
+      {intro && <p className="text-soft">{intro}</p>}
+      <div className="mt-3 border-t-2 border-ink">
+        {items.map((item) => <Record key={item.id} item={item} />)}
+      </div>
+    </section>
+  )
+}
+
+function ShortList({ title, items }: { title: string; items: Item[] }) {
+  if (items.length === 0) return null
+  return (
+    <section>
+      <h2 className="font-serif text-[1.5rem] font-semibold">{title} <span className="font-normal text-soft">({items.length})</span></h2>
+      <p className="mt-2">{items.map((i) => `${i.room}, ${i.name}`).join('; ')}</p>
+    </section>
+  )
+}
+
+function Record({ item }: { item: Item }) {
+  const quotes = item.suggestion?.quotes
+  return (
+    <article aria-labelledby={`item-${item.id}`} className="grid gap-x-8 gap-y-4 border-b border-rule py-6 lg:grid-cols-[1fr_1fr_350px]">
+      <header className="lg:col-span-3">
+        <h3 id={`item-${item.id}`} className="font-serif text-[1.25rem] font-semibold">
+          {item.name}
+          {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 py-0.5 font-sans text-base font-semibold text-alarm">Unsafe</span>}
+        </h3>
+        <p className="text-soft">
+          {item.room}, item {item.number}. Age at move-in: <Age item={item} />
+        </p>
+      </header>
+      <Side title="Move-in" note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" size="h-32" />}>
+        <RatingText rating={item.inRating} missing="No rating" />
+      </Side>
+      <Side title="Move-out" note={<NoteText text={item.outNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_OUT" size="h-32" />}>
+        <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
+      </Side>
+      <div className="lg:border-l lg:border-rule lg:pl-6">
+        {item.needsDecision ? <Decide item={item} />
+          : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
+          : item.outcome === 'BETTER' ? <p><strong>Got better.</strong> No label needed.</p>
+          : <p><strong>No change.</strong> No label needed.</p>}
+      </div>
+    </article>
+  )
+}
+
+function Age({ item }: { item: Item }) {
+  if (!item.age) return <>not given</>
+  return item.suggestion?.quotes.includes(item.age) ? <mark className="text-ink">{item.age}</mark> : <>{item.age}</>
+}
+
+function Side({ title, note, photos, children }: { title: string; note: ReactNode; photos: ReactNode; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <h4 className="flex justify-between border-b border-rule pb-1 text-soft">{title} <span className="text-ink">{children}</span></h4>
+      {note}
+      {photos}
+    </div>
+  )
+}
+
+function Decide({ item }: { item: Item }) {
+  const { view } = useInspection()
+  const { run, busy, error } = useAction()
+  const [changing, setChanging] = useState(false)
+  const [note, setNote] = useState(item.decision?.note ?? '')
+  const { suggestion, decision } = item
+  const locked = view.finalizedAt !== null
+  const same = item.outcome === 'SAME'
+
+  const suggested: FinalLabel | null =
+    suggestion?.status === 'SUGGESTED' ? suggestion.label
+      : suggestion?.status === 'REPEATS_EXISTING' ? 'NO_NEW_ISSUE'
+      : null
+  const choices: FinalLabel[] = same ? [...LABELS, 'NO_NEW_ISSUE'] : LABELS
+  const choose = async (label: FinalLabel) => {
+    if (await run(() => api.decide(item.id, label, note))) setChanging(false)
+  }
+
+  return (
+    <div className="space-y-4">
+      <SuggestionText item={item} />
+
+      {decision && !changing ? (
+        <div className="space-y-2">
+          <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">Final label</span> <LabelTag label={decision.finalLabel} by="person" /></p>
+          <p className="text-[0.95rem] text-soft">{howDecided(item)} {dateTime(decision.decidedAt)}</p>
+          {decision.note && <p>Your note: {decision.note}</p>}
+          {!locked && <Button kind="quiet" onClick={() => setChanging(true)}>{decision.note ? 'Change label or note' : 'Change label or add a note'}</Button>}
+        </div>
+      ) : (
+        <fieldset disabled={busy || locked} className="space-y-3">
+          <legend className="mb-2 font-semibold">Your decision</legend>
+          {suggested && !decision && (
+            <Button kind="primary" className="w-full" onClick={() => choose(suggested)}>
+              {suggested === 'NO_NEW_ISSUE' ? 'Confirm: no new issue' : `Accept: ${LABEL_WORDS[suggested]}`}
+            </Button>
+          )}
+          <div className="space-y-2">
+            {suggested && !decision && <p className="text-[0.95rem]">Or change it to:</p>}
+            {choices.filter((c) => decision || c !== suggested).map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={decision?.finalLabel === c}
+                onClick={() => choose(c)}
+                className="block min-h-11 w-full rounded-[3px] border border-ink/55 bg-paper px-3 py-1.5 text-left hover:bg-tint disabled:opacity-50 aria-pressed:border-2 aria-pressed:border-pen"
+              >
+                <strong>{LABEL_WORDS[c]}</strong>
+                <span className="block text-[0.92rem] leading-snug text-soft">{c === 'NO_NEW_ISSUE' ? 'the note adds nothing to the move-in record' : LABEL_MEANINGS[c]}</span>
+              </button>
+            ))}
+          </div>
+          <label className="block text-[0.95rem]">
+            Note for the report (optional)
+            <input value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[3px] border border-ink/55 px-3" />
+          </label>
+          {decision && (
+            <div className="flex gap-3">
+              <Button kind="primary" onClick={() => choose(decision.finalLabel)}>Save note</Button>
+              <Button onClick={() => { setChanging(false); setNote(decision.note) }}>Cancel</Button>
+            </div>
+          )}
+        </fieldset>
+      )}
+      <ErrorNotice error={error} />
+    </div>
+  )
+}
+
+function howDecided(item: Item): string {
+  const { finalLabel, aiLabel, aiStatus } = item.decision!
+  if (aiStatus === 'SUGGESTED' && aiLabel) {
+    return finalLabel === aiLabel ? 'Accepted as suggested.' : `Changed by you from ${LABEL_WORDS[aiLabel]}.`
+  }
+  if (aiStatus === 'REPEATS_EXISTING') {
+    return finalLabel === 'NO_NEW_ISSUE' ? 'Confirmed by you.' : 'Changed by you from no new issue.'
+  }
+  return 'Chosen by you without a suggestion.'
+}
+
+function SuggestionText({ item }: { item: Item }) {
+  const { view } = useInspection()
+  const { run, busy, error } = useAction()
+  const { suggestion } = item
+  if (!suggestion) {
+    return view.ai.available ? <p className="text-soft">{view.ai.running ? 'Waiting for a suggestion…' : 'No suggestion yet.'}</p> : null
+  }
+  if (suggestion.status === 'NO_SUGGESTION') {
+    return (
+      <div className="space-y-1 border-l-4 border-ink pl-3">
+        <p className="font-semibold">No suggestion: needs your judgment</p>
+        <p>{suggestion.message}</p>
+        {!view.finalizedAt && !item.decision && view.ai.available && item.outNote && (
+          <Button kind="quiet" disabled={busy} onClick={() => run(() => api.suggestOne(item.id))}>Ask again</Button>
+        )}
+        {suggestion.rejectedAnswers > 0 && <p><a className="text-pen underline" href="#/check-log">See the rejected answers</a></p>}
+        <ErrorNotice error={error} />
+      </div>
+    )
+  }
+  return (
+    <div className="space-y-2">
+      {suggestion.status === 'REPEATS_EXISTING' ? (
+        <p className="font-semibold">AI found nothing new in the note</p>
+      ) : (
+        <>
+          {item.outcome === 'SAME' && <p className="font-semibold">Same rating, new issue</p>}
+          <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">AI suggests</span> <LabelTag label={suggestion.label!} by="ai" /></p>
+        </>
+      )}
+      <p>{suggestion.reason}</p>
+      <p className="text-[0.95rem] text-soft">
+        Based on the highlighted words.
+        {suggestion.rejectedAnswers > 0 && <> The first answer failed a check. <a className="text-pen underline" href="#/check-log">See why</a></>}
+      </p>
+    </div>
+  )
+}

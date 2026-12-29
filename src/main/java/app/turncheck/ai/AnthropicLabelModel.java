@@ -28,11 +28,18 @@ class AnthropicLabelModel implements LabelModel {
     AnthropicLabelModel(AiProperties properties) {
         this.properties = properties;
         String key = properties.apiKey();
-        this.client = key == null || key.isBlank() ? null : AnthropicOkHttpClient.builder()
+        if (key == null || key.isBlank()) {
+            this.client = null;
+            return;
+        }
+        AnthropicOkHttpClient.Builder builder = AnthropicOkHttpClient.builder()
                 .apiKey(key.strip())
                 .timeout(Duration.ofSeconds(90))
-                .maxRetries(2)
-                .build();
+                .maxRetries(2);
+        if (properties.baseUrl() != null && !properties.baseUrl().isBlank()) {
+            builder.baseUrl(properties.baseUrl().strip());
+        }
+        this.client = builder.build();
     }
 
     @Override

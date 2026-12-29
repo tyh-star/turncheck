@@ -1,0 +1,175 @@
+import { api } from '../api'
+import { Button, ErrorNotice, LabelTag, Notice, RatingText, Sheet } from '../parts/basics'
+import { NoteText } from '../parts/NoteText'
+import { PhotoRow } from '../parts/Photos'
+import { allItems, useAction, useInspection } from '../state'
+import type { FinalLabel, Item } from '../types'
+import { count, dateTime, LABEL_WORDS, longDate, NOTICE, whyNotCompared } from '../words'
+
+/** The labels here come only from decisions. A suggestion that nobody confirmed is never printed. */
+export function Report() {
+  const { view } = useInspection()
+  const items = allItems(view)
+  const final = view.finalizedAt !== null
+  const changed = items
+    .filter((i) => i.needsDecision && i.decision?.finalLabel !== 'NO_NEW_ISSUE')
+    .sort((a, b) => Number(b.unsafe) - Number(a.unsafe))
+  const cannot = items.filter((i) => i.outcome === 'CANNOT_COMPARE')
+  const better = items.filter((i) => i.outcome === 'BETTER')
+  const unchanged = items.filter((i) => i.outcome === 'SAME' && (!i.needsDecision || i.decision?.finalLabel === 'NO_NEW_ISSUE'))
+  const open = items.filter((i) => i.outcome === null)
+  const withLabel = (label: FinalLabel) => changed.filter((i) => i.decision?.finalLabel === label).length
+
+  return (
+    <>
+      <Toolbar />
+      <Sheet>
+        <header className="border-b-2 border-ink pb-4">
+          <p className="font-semibold">{final ? `Final report, ${dateTime(view.finalizedAt!)}` : 'Draft: not final'}</p>
+          <h1 className="font-serif text-[2.1rem] leading-tight font-semibold">Move-out inspection report</h1>
+          <p className="mt-1 text-[1.15rem]">{view.property || 'Property not given'}</p>
+          <p>Moved in {longDate(view.moveInDate)}. Moved out {longDate(view.moveOutDate)}.</p>
+        </header>
+
+        <section className="py-6">
+          <h2 className="font-serif text-[1.45rem] font-semibold">Summary</h2>
+          <p className="mt-1">
+            {view.counts.entered} of {count(view.counts.items, 'item')} entered. {view.counts.worse} got worse, {view.counts.same} stayed
+            the same, {view.counts.better} got better and {view.counts.cannotCompare} can’t be compared.{' '}
+            {withLabel('NORMAL_WEAR')} labelled normal wear, {withLabel('DAMAGE')} damage and {withLabel('MAINTENANCE')} maintenance.
+          </p>
+          {changed.length > 0 && (
+            <table className="mt-4 w-full border-collapse text-left">
+              <thead>
+                <tr className="border-y border-ink text-[0.92rem]">
+                  <th scope="col" className="py-1.5 pr-3 font-semibold">Room</th>
+                  <th scope="col" className="py-1.5 pr-3 font-semibold">Item</th>
+                  <th scope="col" className="py-1.5 pr-3 font-semibold">Move-in</th>
+                  <th scope="col" className="py-1.5 pr-3 font-semibold">Move-out</th>
+                  <th scope="col" className="py-1.5 font-semibold">Label</th>
+                </tr>
+              </thead>
+              <tbody>
+                {changed.map((i) => (
+                  <tr key={i.id} className="break-inside-avoid border-b border-rule">
+                    <td className="py-1.5 pr-3">{i.room}</td>
+                    <th scope="row" className="py-1.5 pr-3 font-semibold">{i.name}</th>
+                    <td className="py-1.5 pr-3"><RatingText rating={i.inRating} missing="No rating" /></td>
+                    <td className="py-1.5 pr-3"><RatingText rating={i.outRating} missing="No rating" /></td>
+                    <td className="py-1.5">{i.decision ? LABEL_WORDS[i.decision.finalLabel] : 'Not decided'}{i.outcome === 'SAME' && i.decision && ' (same rating, new issue)'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="mt-4 font-semibold">{NOTICE}</p>
+        </section>
+
+        <Section title="Items with a label" items={changed} />
+        <Section title="Can’t be compared" intro="A rating is missing on at least one date, so this report makes no claim about a change." items={cannot} />
+        <Section title="Got better" items={better} />
+        {unchanged.length > 0 && (
+          <section className="border-t-2 border-ink py-6">
+            <h2 className="font-serif text-[1.45rem] font-semibold">No change</h2>
+            <ul className="mt-2 space-y-1">
+              {unchanged.map((i) => (
+                <li key={i.id}>
+                  <strong>{i.room}, {i.name}.</strong> {i.outRating} on both dates.
+                  {i.outNote && <> Move-out note: <span className="font-serif">{i.outNote}</span>.</>}
+                  {i.decision?.note && <> {i.decision.note}</>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {open.length > 0 && (
+          <section className="border-t-2 border-ink py-6">
+            <h2 className="font-serif text-[1.45rem] font-semibold">Not entered yet</h2>
+            <p className="mt-2">{open.map((i) => `${i.room}, ${i.name}`).join('; ')}</p>
+          </section>
+        )}
+      </Sheet>
+    </>
+  )
+}
+
+function Section({ title, intro, items }: { title: string; intro?: string; items: Item[] }) {
+  if (items.length === 0) return null
+  return (
+    <section className="border-t-2 border-ink pt-6">
+      <h2 className="break-after-avoid font-serif text-[1.45rem] font-semibold">{title}</h2>
+      {intro && <p className="text-soft">{intro}</p>}
+      {items.map((item) => <Entry key={item.id} item={item} />)}
+    </section>
+  )
+}
+
+function Entry({ item }: { item: Item }) {
+  const { decision } = item
+  return (
+    <article className="break-inside-avoid border-b border-rule py-5 last:border-b-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h3 className="font-serif text-[1.2rem] font-semibold">
+          {item.room}, {item.name}
+          {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 font-sans text-base font-semibold text-alarm">Unsafe</span>}
+        </h3>
+        {item.needsDecision
+          ? decision ? <p className="flex items-center gap-2">{item.outcome === 'SAME' && 'Same rating, new issue'} <LabelTag label={decision.finalLabel} by="person" /></p>
+            : <p className="font-semibold">Label not decided</p>
+          : item.outcome === 'CANNOT_COMPARE' ? <p className="font-semibold">Can’t be compared</p> : null}
+      </div>
+      <p className="text-soft">Item {item.number}. Age at move-in: {item.age || 'not given'}</p>
+      {item.outcome === 'CANNOT_COMPARE' && <p>{whyNotCompared(item)}</p>}
+      <div className="mt-3 grid grid-cols-2 gap-8">
+        <div className="space-y-2">
+          <p className="flex justify-between border-b border-rule pb-1"><span className="text-soft">Move-in</span> <RatingText rating={item.inRating} missing="No rating" /></p>
+          <NoteText text={item.inNote} />
+          <PhotoRow item={item} date="MOVE_IN" size="h-44" />
+        </div>
+        <div className="space-y-2">
+          <p className="flex justify-between border-b border-rule pb-1">
+            <span className="text-soft">Move-out</span>
+            <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
+          </p>
+          <NoteText text={item.outNote} />
+          <PhotoRow item={item} date="MOVE_OUT" size="h-44" />
+        </div>
+      </div>
+      {decision?.note && <p className="mt-3"><strong>Manager’s note:</strong> {decision.note}</p>}
+    </article>
+  )
+}
+
+function Toolbar() {
+  const { view } = useInspection()
+  const { run, busy, error } = useAction()
+  const final = view.finalizedAt !== null
+  return (
+    <div className="mx-auto mb-4 max-w-[1180px] space-y-3 bg-paper px-5 py-4 sm:px-10 print:hidden">
+      <div className="flex flex-wrap items-center gap-3">
+        {final ? (
+          <>
+            <Button kind="primary" onClick={() => window.print()}>Print or save as PDF</Button>
+            <Button disabled={busy} onClick={() => run(api.reopen)}>Reopen report</Button>
+            <p className="font-semibold text-pen" role="status">The report is final.</p>
+          </>
+        ) : (
+          <>
+            <Button kind="primary" disabled={busy || view.blockers.length > 0} onClick={() => run(api.finalize)}>Finalize report</Button>
+            <Button onClick={() => window.print()}>Print draft</Button>
+            {view.blockers.length === 0 && <p role="status">Every item is decided. The report can be finalized.</p>}
+          </>
+        )}
+      </div>
+      {!final && view.blockers.length > 0 && (
+        <Notice>
+          <details>
+            <summary className="font-semibold">{count(view.blockers.length, 'item')} still {view.blockers.length === 1 ? 'needs' : 'need'} you before the report can be finalized</summary>
+            <ul className="mt-2 list-disc pl-5">{view.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+          </details>
+        </Notice>
+      )}
+      <ErrorNotice error={error} />
+    </div>
+  )
+}

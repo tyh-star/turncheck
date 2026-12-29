@@ -7,7 +7,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record AiProperties(
         @DefaultValue("claude-sonnet-5-6") String model,
         @DefaultValue("medium") String effort,
-        String apiKey) {
+        String apiKey,
+        /* Only for a proxy or a test server. Empty means the normal API address. */
+        String baseUrl) {
 
     @Override
     public String toString() {

@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+/*
+  Ink on paper. Two colours carry meaning: highlighter for the words a suggestion relied on,
+  and pen blue for what a person decided.
+*/
+@theme {
+  --font-sans: 'Source Sans 3 Variable', 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+  --color-desk: #e9ecee;
+  --color-paper: #ffffff;
+  --color-ink: #1b2330;
+  --color-soft: #525d6b;
+  --color-rule: #c9d0d7;
+  --color-tint: #f4f6f7;
+  --color-pen: #1d3f94;
+  --color-pen-dark: #142e70;
+  --color-marker: #ffe36e;
+  --color-marker-edge: #a87f00;
+  --color-alarm: #a11616;
+}
+
+@layer base {
+  html {
+    background: var(--color-desk);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-pen);
+    outline-offset: 2px;
+  }
+  mark {
+    background: var(--color-marker);
+    color: inherit;
+    box-shadow: 0 2px 0 var(--color-marker-edge);
+    padding: 0 0.08em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    size: letter;
+    margin: 16mm 15mm;
+  }
+  html {
+    background: #fff;
+    font-size: 10.5pt;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
