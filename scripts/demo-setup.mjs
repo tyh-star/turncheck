@@ -89,7 +89,7 @@ function start(port, dataDir) {
   const stdio = ['ignore', log, log]
   // start.cmd finds Java and builds the app when it hasn't been built yet.
   app = process.platform === 'win32'
-    ? spawn('cmd.exe', ['/d', '/s', '/c', `"start.cmd ${options}"`], { cwd: ROOT, stdio, windowsVerbatimArguments: true })
+    ? spawn('cmd.exe', ['/d', '/s', '/c', `".\\start.cmd ${options}"`], { cwd: ROOT, stdio, windowsVerbatimArguments: true })
     : spawn('java', ['-jar', 'target/turncheck.jar', ...options.split(' ')], { cwd: ROOT, stdio })
   app.on('error', () => {})
 }
