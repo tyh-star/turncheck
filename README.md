@@ -54,13 +54,26 @@ Open `http://<this computer's address>:8080` on the phone. Anyone on that networ
 | Same rating and a new note: is there something new? | AI suggests, a person decides. |
 | What goes in the report? | A person. |
 
+Each item is read twice, in two separate requests. The second reading has its own wording, lists the options in the opposite order and never sees the first answer.
+
+| The two readings | What the review page shows |
+| --- | --- |
+| Both pass the checks and agree | One suggestion, marked "Two readings agree" |
+| They differ, or only one passes the checks | "Readings differ: your call", with each valid reading and its evidence |
+| Neither passes the checks | "No suggestion: needs your judgment" |
+| The service fails | "The reading failed: no suggestion" |
+
 Every AI answer is checked on the server before anyone sees it:
 
 - The label is one of the allowed values.
 - Every quoted phrase appears word for word in that item's own notes or age, and at least one comes from the move-out note.
 - The reason has no number that is missing from the record, and nothing about cost, who pays or legal responsibility.
 
-An answer that fails is sent back once. If the second answer fails too, the item shows "No suggestion: needs your judgment". Every rejected answer stays in the AI check log with the reason.
+An answer that fails is sent back once. If the new answer fails too, that reading has no result. Every rejected answer stays in the AI check log with the reason.
+
+## Evaluation
+
+`.\start.cmd evaluate path\to\cases.csv` runs your own cases through the same service, prompts and checks as the app. The Evaluation page shows the scored results. The file formats are in [evals/README.md](evals/README.md).
 
 ## Data
 
