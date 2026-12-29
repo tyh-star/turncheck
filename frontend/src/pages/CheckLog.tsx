@@ -12,7 +12,7 @@ export function CheckLog() {
   const [log, setLog] = useState<LoggedAttempt[] | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [all, setAll] = useState(false)
-  const progress = view.ai.done
+  const progress = `${view.ai.done} ${view.photoChecks.done}`
 
   useEffect(() => {
     let current = true
@@ -27,9 +27,17 @@ export function CheckLog() {
       <PageTitle>AI check log</PageTitle>
       <div className="max-w-[80ch] space-y-3">
         <p>
-          Each item is read twice, in separate requests that don’t see each other’s answer. Every AI answer is checked before you see it: the label must be an allowed one, every quoted phrase must appear
-          word for word in the item’s own record, and the reason may not add a number or discuss who pays, cost or legal
-          responsibility. A rejected answer is retried once. All answers are kept here exactly as they were returned.
+          Everything is read twice, in separate requests that don’t see each other’s answer. Every AI answer is checked
+          before you see it. A rejected answer is retried once. All answers are kept here exactly as they were returned.
+        </p>
+        <p>
+          <strong>Labels:</strong> the label must be an allowed one, every quoted phrase must appear word for word in the
+          item’s own record, and the reason may not add a number or discuss who pays, cost or legal responsibility.
+        </p>
+        <p>
+          <strong>Photo checks:</strong> every place must be inside the photo and cover no more than half of it, words quoted
+          from the note must be in the note, the text may not use a label or discuss cost, who pays or who caused it, and
+          nothing may be called new unless the two photos show the same spot.
         </p>
         <ErrorNotice error={error} />
         {!log && !error && <p role="status">Loading the log…</p>}
@@ -43,15 +51,15 @@ export function CheckLog() {
           </>
         )}
       </div>
-      {log && shown.length === 0 && <p className="mt-4 border-t border-rule pt-4">{log.length === 0 ? 'No suggestions have been requested yet.' : 'No answer has been rejected.'}</p>}
+      {log && shown.length === 0 && <p className="mt-4 border-t border-rule pt-4">{log.length === 0 ? 'The AI has not been asked anything yet.' : 'No answer has been rejected.'}</p>}
       <div className="mt-4">
         {shown.map((a) => (
-          <article key={a.id} className="grid gap-x-8 gap-y-2 border-t border-rule py-5 lg:grid-cols-[320px_1fr]">
+          <article key={a.task + a.id} className="grid gap-x-8 gap-y-2 border-t border-rule py-5 lg:grid-cols-[320px_1fr]">
             <div>
               <h2 className="font-serif text-[1.15rem] font-semibold">{a.room}, {a.item}</h2>
               <p className={a.outcome === 'PASSED' ? '' : 'font-semibold text-alarm'}>{RESULT[a.outcome]}</p>
               <p className="text-[0.95rem] text-soft">
-                Item {a.itemNumber}, reading {a.reading}, answer {a.number}. {a.model}. {dateTime(a.createdAt)}
+                {a.task === 'LABEL' ? 'Label' : 'Photo check'}. Item {a.itemNumber}, reading {a.reading}, answer {a.number}. {a.model}. {dateTime(a.createdAt)}
                 {!a.current && '. Replaced by a later entry or answer.'}
               </p>
             </div>

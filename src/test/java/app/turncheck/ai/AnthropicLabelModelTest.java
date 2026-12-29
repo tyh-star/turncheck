@@ -12,6 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -76,6 +77,19 @@ class AnthropicLabelModelTest {
         assertEquals("{\"label\":\"damage\"}", reply.text());
         assertTrue(reply.complete());
         assertEquals("claude-sonnet-5-6", reply.model());
+    }
+
+    @Test
+    void sendsPhotosAsImagesThatMustNotBeShrunk() throws Exception {
+        Reply reply = model("test-key").askAboutPhotos("rules", List.of(new LabelModel.Text("Photo 1:"),
+                new LabelModel.Image(new byte[]{1, 2, 3})), Prompts.schema(Job.LABEL_WORSE_ITEM, 1));
+        JsonNode content = sent.get().get("messages").get(0).get("content");
+        assertEquals("Photo 1:", content.get(0).get("text").asString());
+        assertEquals("image/jpeg", content.get(1).get("source").get("media_type").asString());
+        assertEquals("AQID", content.get(1).get("source").get("data").asString());
+        assertEquals("error", content.get(1).get("transformations").get("oversized_image").asString());
+        assertEquals("medium", sent.get().get("output_config").get("effort").asString());
+        assertTrue(reply.complete());
     }
 
     @Test

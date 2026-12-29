@@ -11,7 +11,7 @@ import java.util.Optional;
 public record Item(long id, int number, String room, int roomOrder, String name, String age,
                    Integer inRating, String inNote,
                    EntryStatus outStatus, Integer outRating, String outNote, OffsetDateTime outSavedAt,
-                   boolean addedByHand) {
+                   boolean addedByHand, boolean outNoteFromPhotoCheck) {
 
     public enum EntryStatus { NOT_ENTERED, RECORDED, COULD_NOT_CHECK }
 

@@ -173,6 +173,12 @@ function Toolbar() {
   const final = view.finalizedAt !== null
   return (
     <div className="mx-auto mb-4 max-w-[1180px] space-y-3 bg-paper px-5 py-4 sm:px-10 print:hidden">
+      {!final && view.photoChecks.openFindings > 0 && (
+        <p>
+          {count(view.photoChecks.openFindings, 'photo finding')} still open. The report doesn’t show {view.photoChecks.openFindings === 1 ? 'it' : 'them'}.{' '}
+          <a className="text-pen underline" href="#/review">Look at {view.photoChecks.openFindings === 1 ? 'it' : 'them'} in Review</a>
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {final ? (
           <>

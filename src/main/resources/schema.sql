@@ -86,3 +86,48 @@ create table if not exists decision (
     active        boolean     not null,
     decided_at    timestamp with time zone not null
 );
+
+-- Set when a person added words from a photo check to the move-out note.
+alter table item add column if not exists out_note_from_photo_check boolean default false not null;
+
+-- One row per finished photo check. Only the active one is shown. It ends when the note or the photos change.
+create table if not exists photo_check (
+    id             bigint generated always as identity primary key,
+    item_id        bigint      not null references item (id) on delete cascade,
+    status         varchar(30) not null,
+    photo_view     varchar(30),
+    message        varchar(2000),
+    prompt_version varchar(20) not null,
+    active         boolean     not null,
+    created_at     timestamp with time zone not null
+);
+
+-- What the check pointed to, and what the person did with it.
+create table if not exists photo_finding (
+    id             bigint generated always as identity primary key,
+    photo_check_id bigint        not null references photo_check (id) on delete cascade,
+    number         int           not null,
+    photo_id       varchar(36)   not null,
+    x              double precision not null,
+    y              double precision not null,
+    w              double precision not null,
+    h              double precision not null,
+    seen           varchar(2000) not null,
+    to_check       varchar(2000) not null,
+    note_quote     varchar(2000),
+    readings       int           not null,
+    state          varchar(20)   not null
+);
+
+-- Every answer of a photo check, passed or rejected, exactly as it was returned.
+create table if not exists photo_check_attempt (
+    id             bigint generated always as identity primary key,
+    photo_check_id bigint      not null references photo_check (id) on delete cascade,
+    reading        int         not null,
+    number         int         not null,
+    outcome        varchar(20) not null,
+    raw_output     clob        not null,
+    stop_reason    varchar(100),
+    model          varchar(200),
+    failures       clob        not null
+);

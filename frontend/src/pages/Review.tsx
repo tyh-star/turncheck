@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
 import { hasQuote, Highlighted, NoteText } from '../parts/NoteText'
+import { openFindings, PhotoCheck, PHOTOS_SENT, savingClears, withWords } from '../parts/PhotoCheck'
 import { PhotoRow } from '../parts/Photos'
 import { allItems, hasPhotos, useAction, useInspection } from '../state'
-import type { FinalLabel, Item, Label, Reading } from '../types'
+import type { FinalLabel, Item, Label, PhotoFinding, Reading } from '../types'
 import { count, dateTime, LABEL_MEANINGS, LABEL_WORDS, NOTICE, whyNotCompared } from '../words'
 
 const LABELS: Label[] = ['NORMAL_WEAR', 'DAMAGE', 'MAINTENANCE']
@@ -29,7 +30,8 @@ export function Review() {
     { title: 'Got better', intro: 'A change that needs no label.', items: better },
     { title: 'No change', items: unchanged.filter((i) => !hasPhotos(i)), asList: true },
     { title: 'No change, with photos', items: unchanged.filter(hasPhotos) },
-    { title: 'Not entered yet', items: open, asList: true },
+    { title: 'Not entered yet', items: open.filter((i) => i.outPhotos.length === 0), asList: true },
+    { title: 'Not rated yet, with a move-out photo', short: 'Not rated yet', items: open.filter((i) => i.outPhotos.length > 0) },
   ].filter((s) => s.items.length > 0)
 
   if (counts.entered === 0) {
@@ -52,6 +54,7 @@ export function Review() {
           {counts.better} got better and {counts.cannotCompare} can’t be compared.
         </p>
         <Suggestions />
+        <PhotoChecks />
         <p className="max-w-[80ch] border-y border-ink py-2 font-semibold">{NOTICE}</p>
       </div>
 
@@ -117,6 +120,45 @@ function Suggestions() {
   )
 }
 
+/** One button for all photos, and a way back to what is still open. */
+function PhotoChecks() {
+  const { view } = useInspection()
+  const { run, busy, error } = useAction()
+  const { photoChecks } = view
+  const open = allItems(view).filter((i) => openFindings(i).length > 0)
+  if (view.finalizedAt || !allItems(view).some((i) => i.outPhotos.length > 0)) return null
+  return (
+    <div className="space-y-3">
+      {!view.ai.available ? <p>The photo check is unavailable for the same reason.</p>
+        : photoChecks.running ? (
+          <p role="status" className="flex items-center gap-3 font-semibold">
+            <progress value={photoChecks.done} max={photoChecks.total} className="h-2.5 w-52 accent-pen" />
+            Checking photos: {photoChecks.done} of {photoChecks.total}
+          </p>
+        ) : photoChecks.waiting > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Button disabled={busy} onClick={() => run(api.checkAllPhotos)}>Check photos of {count(photoChecks.waiting, 'item')} with AI</Button>
+            <p className="text-soft">{PHOTOS_SENT} It says where to look, not what the label is.</p>
+          </div>
+        )}
+      {open.length > 0 && (
+        <p>
+          {count(photoChecks.openFindings, 'photo finding')} still open:{' '}
+          {open.map((i, n) => (
+            <Fragment key={i.id}>
+              {n > 0 && '; '}
+              <a className="text-pen underline" href="#/review" onClick={(e) => { e.preventDefault(); showItem(i.id) }}>{i.room}, {i.name}</a>
+            </Fragment>
+          ))}
+        </p>
+      )}
+      <ErrorNotice error={error} />
+    </div>
+  )
+}
+
+const showItem = (id: number) => document.getElementById(`item-${id}`)?.scrollIntoView()
+
 /** @property asList only the names, for items that need no attention */
 type SectionProps = { title: string; short?: string; intro?: string; items: Item[]; asList?: boolean }
 
@@ -149,7 +191,7 @@ function Record({ item }: { item: Item }) {
   return (
     <article aria-labelledby={`item-${item.id}`} className="grid gap-x-8 gap-y-4 border-b border-rule py-6 lg:grid-cols-[1fr_1fr_350px]">
       <header className="lg:col-span-3">
-        <h3 id={`item-${item.id}`} className="font-serif text-[1.25rem] font-semibold">
+        <h3 id={`item-${item.id}`} className="scroll-mt-16 font-serif text-[1.25rem] font-semibold">
           {item.name}
           {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 py-0.5 font-sans text-base font-semibold text-alarm">Unsafe</span>}
         </h3>
@@ -160,13 +202,12 @@ function Record({ item }: { item: Item }) {
       <Side title="Move-in" note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" />}>
         <RatingText rating={item.inRating} missing="No rating" />
       </Side>
-      <Side title="Move-out" note={<NoteText text={item.outNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_OUT" />}>
-        <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
-      </Side>
+      <MoveOutSide item={item} quotes={quotes} />
       {split && <SplitReadings item={item} />}
       <div className={`lg:border-l lg:border-rule lg:pl-6 ${split ? 'lg:col-start-3 lg:row-span-2 lg:row-start-2' : ''}`}>
         {item.needsDecision ? <Decide item={item} />
           : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
+          : item.outcome === null ? <p><strong>Not rated yet.</strong> Rate it on the move-out page.</p>
           : item.outcome === 'BETTER' ? <p><strong>Got better.</strong> No label needed.</p>
           : <p><strong>No change.</strong> No label needed.</p>}
       </div>
@@ -227,6 +268,69 @@ function Side({ title, note, photos, children }: { title: string; note: ReactNod
       {note}
       {photos}
     </div>
+  )
+}
+
+/** The move-out record. Its note can be edited here only to take in what a photo check pointed to. */
+function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
+  const { view } = useInspection()
+  const { run, busy, error, clear } = useAction()
+  const [draft, setDraft] = useState<{ note: string; added: number[] } | null>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const save = async () => {
+    const entry = { rating: item.outRating, note: draft!.note, couldNotCheck: item.outStatus === 'COULD_NOT_CHECK', addedFindings: draft!.added }
+    if (await run(() => api.saveMoveOut(item.id, entry))) {
+      setDraft(null)
+      // The changed note may have moved the item to another section.
+      window.setTimeout(() => showItem(item.id))
+    }
+  }
+  const add = (finding: PhotoFinding) => {
+    setDraft({ note: withWords(draft?.note ?? item.outNote, finding.seen), added: [...(draft?.added ?? []), finding.id] })
+    window.setTimeout(() => field.current?.scrollIntoView({ block: 'center' }))
+  }
+  const cleared = [item.suggestion && 'suggestion', item.decision && 'label'].filter(Boolean).join(' and the ')
+
+  const note = draft && !view.finalizedAt ? (
+    <div className="space-y-2">
+      <label className="block">
+        <span className="font-semibold">Edit the note, then save it</span>
+        <textarea
+          ref={field}
+          value={draft.note}
+          rows={4}
+          maxLength={2000}
+          onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+          className="mt-1 block w-full rounded-[3px] border border-ink/55 bg-paper px-3 py-2 font-serif text-[1.08rem]"
+        />
+      </label>
+      {savingClears(item, draft.added) && <p>{savingClears(item, draft.added)}</p>}
+      {cleared && <p>Saving also clears the {cleared} of this item, because they were made for the old note.</p>}
+      <div className="flex gap-2">
+        <Button kind="primary" disabled={busy} onClick={save}>Save note</Button>
+        <Button disabled={busy} onClick={() => { setDraft(null); clear() }}>Cancel</Button>
+      </div>
+      <ErrorNotice error={error} />
+    </div>
+  ) : (
+    <>
+      <NoteText text={item.outNote} quotes={quotes} />
+      {item.outNoteFromPhotoCheck && <p className="text-[0.95rem] text-soft">Words were added to this note after a photo check.</p>}
+    </>
+  )
+  return (
+    <Side
+      title="Move-out"
+      note={note}
+      photos={
+        <>
+          <PhotoRow item={item} date="MOVE_OUT" findings={openFindings(item)} />
+          <PhotoCheck item={item} added={draft?.added ?? []} onAdd={add} />
+        </>
+      }
+    >
+      <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
+    </Side>
   )
 }
 
@@ -319,7 +423,16 @@ function SuggestionText({ item }: { item: Item }) {
   const { run, busy, error } = useAction()
   const { suggestion } = item
   if (!suggestion) {
-    return view.ai.available ? <p className="text-soft">{view.ai.running ? 'Waiting for a suggestion…' : 'No suggestion yet.'}</p> : null
+    if (!view.ai.available) return null
+    return (
+      <div>
+        <p className="text-soft">{view.ai.running ? 'Waiting for a suggestion…' : 'No suggestion yet.'}</p>
+        {!view.ai.running && !view.finalizedAt && !item.decision && item.outNote && (
+          <Button kind="quiet" disabled={busy} onClick={() => run(() => api.suggestOne(item.id))} aria-label={`Suggest a label for ${item.name}`}>Suggest a label</Button>
+        )}
+        <ErrorNotice error={error} />
+      </div>
+    )
   }
   if (suggestion.status === 'READINGS_DIFFER') {
     return <p className="border-l-4 border-ink pl-3 font-semibold">Readings differ: your call</p>

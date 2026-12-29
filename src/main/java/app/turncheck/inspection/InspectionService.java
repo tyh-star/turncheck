@@ -3,15 +3,21 @@ package app.turncheck.inspection;
 import app.turncheck.ai.ItemFacts;
 import app.turncheck.ai.SuggestionResult;
 import app.turncheck.ai.SuggestionService;
+import app.turncheck.ai.photo.PhotoFacts;
+import app.turncheck.ai.photo.PhotoFile;
+import app.turncheck.ai.photo.PhotoResult;
 import app.turncheck.compare.Outcome;
 import app.turncheck.compare.RatingComparison;
 import app.turncheck.inspection.InspectionStore.Phase;
 import app.turncheck.inspection.InspectionView.AiStatus;
 import app.turncheck.inspection.InspectionView.Counts;
 import app.turncheck.inspection.InspectionView.Decision;
+import app.turncheck.inspection.InspectionView.FindingState;
 import app.turncheck.inspection.InspectionView.ItemView;
 import app.turncheck.inspection.InspectionView.LoggedAttempt;
 import app.turncheck.inspection.InspectionView.Photo;
+import app.turncheck.inspection.InspectionView.PhotoCheck;
+import app.turncheck.inspection.InspectionView.PhotoCheckStatus;
 import app.turncheck.inspection.InspectionView.Room;
 import app.turncheck.inspection.InspectionView.Suggestion;
 import app.turncheck.inspection.Item.EntryStatus;
@@ -24,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /** The rules of the inspection itself. One inspection at a time, so changes simply take turns. */
@@ -38,17 +45,20 @@ public class InspectionService {
     private final MoveInImporter importer;
     private final SuggestionService suggestions;
     private final SuggestionProgress progress;
+    private final PhotoCheckProgress photoProgress;
     private final TransactionTemplate transaction;
     private final Object lock = new Object();
 
     InspectionService(InspectionStore store, PhotoStore photos, StandInPhotos standIns, MoveInImporter importer,
-                      SuggestionService suggestions, SuggestionProgress progress, TransactionTemplate transaction) {
+                      SuggestionService suggestions, SuggestionProgress progress, PhotoCheckProgress photoProgress,
+                      TransactionTemplate transaction) {
         this.store = store;
         this.photos = photos;
         this.standIns = standIns;
         this.importer = importer;
         this.suggestions = suggestions;
         this.progress = progress;
+        this.photoProgress = photoProgress;
         this.transaction = transaction;
     }
 
@@ -57,8 +67,8 @@ public class InspectionService {
     public InspectionView importMoveIn(java.io.InputStream file, String fileName, boolean replace) {
         MoveInRecord record = importer.read(file);
         return change(() -> {
-            if (progress.running()) {
-                throw ProblemException.conflict("Suggestions are still being made. Wait until they finish, then load the file.");
+            if (progress.running() || !photoProgress.open().isEmpty()) {
+                throw ProblemException.conflict("The AI is still working on this inspection. Wait until it finishes, then load the file.");
             }
             if (store.header().isPresent() && !replace) {
                 throw ProblemException.conflict("An inspection is already loaded. Loading a file replaces it.");
@@ -97,6 +107,7 @@ public class InspectionService {
                 requireOpen();
                 requireItem(itemId);
                 store.insertPhoto(itemId, moveIn ? Phase.MOVE_IN : Phase.MOVE_OUT, stored, standIns.contains(upload));
+                store.clearPhotoCheck(itemId);
                 return null;
             }, x -> { });
         } catch (RuntimeException e) {
@@ -111,6 +122,7 @@ public class InspectionService {
             if (!store.photoExists(photoId)) {
                 throw ProblemException.notFound("This photo was already removed.");
             }
+            store.clearPhotoCheck(store.itemOfPhoto(photoId));
             store.deletePhoto(photoId);
             return photoId;
         }, photos::delete);
@@ -125,7 +137,8 @@ public class InspectionService {
 
     // ---- 2. move-out entry ----
 
-    public InspectionView saveMoveOut(long itemId, Integer rating, String note, boolean couldNotCheck) {
+    /** @param addedFindings findings of the photo check whose words the person put into this note */
+    public InspectionView saveMoveOut(long itemId, Integer rating, String note, boolean couldNotCheck, List<Long> addedFindings) {
         requireRating(rating);
         if (couldNotCheck && rating != null) {
             throw new ProblemException("Choose a rating or \"Couldn't check\", not both.");
@@ -136,10 +149,17 @@ public class InspectionService {
         return change(() -> {
             requireOpen();
             Item before = requireItem(itemId);
-            store.saveMoveOut(itemId, status, rating, cleanNote);
+            boolean noteChanged = !before.outNote().equals(cleanNote);
+            boolean fromPhotoCheck = before.outNoteFromPhotoCheck();
+            if (noteChanged) {
+                for (long finding : addedFindings) {
+                    fromPhotoCheck |= store.settleFinding(itemId, finding, FindingState.ADDED);
+                }
+                store.clearPhotoCheck(itemId); // The findings were made for the old note.
+            }
+            store.saveMoveOut(itemId, status, rating, cleanNote, fromPhotoCheck && !cleanNote.isEmpty());
             // A label belongs to the entry it was chosen for. If the entry changes, both must be made again.
-            if (before.outStatus() != status || !Objects.equals(before.outRating(), rating)
-                    || !before.outNote().equals(cleanNote)) {
+            if (before.outStatus() != status || !Objects.equals(before.outRating(), rating) || noteChanged) {
                 store.clearSuggestionAndDecision(itemId);
             }
             return null;
@@ -182,6 +202,68 @@ public class InspectionService {
                 store.insertSuggestion(item.id(), pending.facts().fingerprint(), result, current);
             }));
         }
+    }
+
+    // ---- photo checks ----
+
+    /** An item whose photos are to be checked, exactly as they are at that moment. */
+    record PendingPhotos(long itemId, PhotoFacts facts, List<String> moveInIds, List<String> moveOutIds) {
+    }
+
+    /** Items with a move-out photo and no usable result yet. */
+    List<Long> photosNotChecked() {
+        requireOpen();
+        Map<Long, PhotoCheck> checks = store.activePhotoChecks();
+        Map<Long, List<Photo>> photos = store.photos(Phase.MOVE_OUT);
+        return store.items().stream().map(Item::id).filter(photos::containsKey)
+                .filter(id -> stillUnchecked(checks.get(id))).toList();
+    }
+
+    private static boolean stillUnchecked(PhotoCheck check) {
+        return check == null || check.status() == PhotoResult.Status.FAILED;
+    }
+
+    PendingPhotos pendingPhotos(long itemId) {
+        requireOpen();
+        Item item = requireItem(itemId);
+        List<Photo> moveIn = PhotoFacts.first(store.photos(Phase.MOVE_IN).getOrDefault(itemId, List.of()));
+        List<Photo> moveOut = PhotoFacts.first(store.photos(Phase.MOVE_OUT).getOrDefault(itemId, List.of()));
+        if (moveOut.isEmpty()) {
+            throw ProblemException.conflict("This item has no move-out photo to check.");
+        }
+        return new PendingPhotos(itemId, new PhotoFacts(item.room(), item.name(), item.inNote(), item.outNote(),
+                files(moveIn), files(moveOut)), ids(moveIn), ids(moveOut));
+    }
+
+    private List<PhotoFile> files(List<Photo> of) {
+        return of.stream().map(p -> new PhotoFile(photos.read(p.id()), p.width(), p.height())).toList();
+    }
+
+    private static List<String> ids(List<Photo> of) {
+        return of.stream().map(Photo::id).toList();
+    }
+
+    /** Keeps the answers for the log either way, but shows the findings only if the note and photos are still the same. */
+    void savePhotoCheck(PendingPhotos pending, PhotoResult result) {
+        synchronized (lock) {
+            transaction.executeWithoutResult(tx -> store.item(pending.itemId()).ifPresent(item -> {
+                boolean current = item.outNote().equals(pending.facts().moveOutNote())
+                        && ids(PhotoFacts.first(store.photos(Phase.MOVE_IN).getOrDefault(item.id(), List.of()))).equals(pending.moveInIds())
+                        && ids(PhotoFacts.first(store.photos(Phase.MOVE_OUT).getOrDefault(item.id(), List.of()))).equals(pending.moveOutIds());
+                store.insertPhotoCheck(item.id(), pending.moveOutIds(), result, current);
+            }));
+        }
+    }
+
+    /** "Nothing to add": the person has looked and leaves the note as it is. */
+    public InspectionView closeFinding(long itemId, long findingId) {
+        return change(() -> {
+            requireOpen();
+            if (!store.settleFinding(itemId, findingId, FindingState.CLOSED)) {
+                throw ProblemException.notFound("This finding is no longer open.");
+            }
+            return null;
+        }, x -> { });
     }
 
     public InspectionView decide(long itemId, FinalLabel label, String note) {
@@ -245,6 +327,8 @@ public class InspectionService {
         Map<Long, List<Photo>> outPhotos = store.photos(Phase.MOVE_OUT);
         Map<Long, Suggestion> suggestion = store.activeSuggestions();
         Map<Long, Decision> decision = store.activeDecisions();
+        Map<Long, PhotoCheck> photoChecks = store.activePhotoChecks();
+        Set<Long> checking = photoProgress.open();
 
         Map<String, List<ItemView>> rooms = new LinkedHashMap<>();
         List<ItemView> all = new ArrayList<>();
@@ -253,7 +337,8 @@ public class InspectionService {
                     i.inRating(), i.inNote(), inPhotos.getOrDefault(i.id(), List.of()),
                     i.outStatus(), i.outRating(), i.outNote(), outPhotos.getOrDefault(i.id(), List.of()), i.outSavedAt(),
                     i.outcome().orElse(null), i.unsafe(), i.job().orElse(null), i.needsDecision(),
-                    suggestion.get(i.id()), decision.get(i.id()));
+                    suggestion.get(i.id()), decision.get(i.id()),
+                    checking.contains(i.id()), photoChecks.get(i.id()), i.outNoteFromPhotoCheck());
             rooms.computeIfAbsent(i.room(), r -> new ArrayList<>()).add(view);
             all.add(view);
         }
@@ -266,9 +351,18 @@ public class InspectionService {
                 header == null ? null : header.finalizedAt(),
                 new AiStatus(suggestions.available(), suggestions.modelId(), progress.running(), progress.done(),
                         progress.total(), waiting),
+                photoCheckStatus(all, checking.size()),
                 counts(all),
                 rooms.entrySet().stream().map(e -> new Room(e.getKey(), e.getValue())).toList(),
                 blockers(all));
+    }
+
+    private PhotoCheckStatus photoCheckStatus(List<ItemView> items, int running) {
+        int total = photoProgress.total();
+        return new PhotoCheckStatus(running > 0, total - running, total,
+                (int) items.stream().filter(i -> !i.outPhotos().isEmpty() && stillUnchecked(i.photoCheck())).count(),
+                (int) items.stream().filter(i -> i.photoCheck() != null).flatMap(i -> i.photoCheck().findings().stream())
+                        .filter(f -> f.state() == FindingState.OPEN).count());
     }
 
     private static Counts counts(List<ItemView> items) {

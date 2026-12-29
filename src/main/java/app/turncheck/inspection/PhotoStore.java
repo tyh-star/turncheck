@@ -1,5 +1,6 @@
 package app.turncheck.inspection;
 
+import app.turncheck.ai.photo.PhotoFile;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.imaging.ImageProcessingException;
 import com.drew.metadata.Metadata;
@@ -50,14 +51,24 @@ public class PhotoStore {
     }
 
     public Stored save(byte[] upload) {
-        BufferedImage clean = redraw(upload);
+        PhotoFile clean = clean(upload);
         String id = UUID.randomUUID().toString();
         try {
-            Files.write(file(id), encode(clean));
+            Files.write(file(id), clean.jpeg());
         } catch (IOException e) {
             throw new ProblemException("The photo could not be saved on this computer. Check the free disk space.");
         }
-        return new Stored(id, clean.getWidth(), clean.getHeight());
+        return new Stored(id, clean.width(), clean.height());
+    }
+
+    /** The photo as the app keeps and sends it: upright, not too large, without metadata. */
+    public static PhotoFile clean(byte[] upload) {
+        BufferedImage picture = redraw(upload);
+        try {
+            return new PhotoFile(encode(picture), picture.getWidth(), picture.getHeight());
+        } catch (IOException e) {
+            throw new ProblemException("The photo could not be converted.");
+        }
     }
 
     public byte[] read(String id) {

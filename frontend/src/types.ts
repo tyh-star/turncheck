@@ -35,6 +35,29 @@ export interface Reading {
   rejectedAnswers: number
 }
 
+/** One place on a move-out photo that the AI pointed to. The box is in fractions of the photo. */
+export interface PhotoFinding {
+  id: number
+  number: number
+  photoId: string
+  box: { x: number; y: number; w: number; h: number }
+  seen: string
+  check: string
+  noteQuote: string | null
+  /** How many of the two readings saw it. */
+  readings: number
+  state: 'OPEN' | 'ADDED' | 'CLOSED'
+}
+
+export interface PhotoCheck {
+  status: 'BOTH_READINGS' | 'ONE_READING' | 'FAILED'
+  /** Null when the two readings disagree, or when there is no result. */
+  view: 'SAME_SPOT' | 'DIFFERENT_SPOT' | 'NO_MOVE_IN_PHOTO' | null
+  message: string | null
+  createdAt: string
+  findings: PhotoFinding[]
+}
+
 export interface Decision {
   finalLabel: FinalLabel
   aiLabel: Label | null
@@ -64,6 +87,10 @@ export interface Item {
   needsDecision: boolean
   suggestion: Suggestion | null
   decision: Decision | null
+  checkingPhotos: boolean
+  photoCheck: PhotoCheck | null
+  /** Words from a photo check were added to the move-out note. */
+  outNoteFromPhotoCheck: boolean
 }
 
 export interface Room {
@@ -79,6 +106,7 @@ export interface Inspection {
   sourceFile: string | null
   finalizedAt: string | null
   ai: { available: boolean; model: string; running: boolean; done: number; total: number; waiting: number }
+  photoChecks: { running: boolean; done: number; total: number; waiting: number; openFindings: number }
   counts: {
     items: number
     entered: number
@@ -94,11 +122,11 @@ export interface Inspection {
 }
 
 export interface LoggedAttempt {
+  task: 'LABEL' | 'PHOTO_CHECK'
   id: number
   itemNumber: number
   room: string
   item: string
-  job: 'LABEL_WORSE_ITEM' | 'COMPARE_NOTES'
   reading: number
   number: number
   outcome: 'PASSED' | 'REJECTED' | 'CALL_FAILED'

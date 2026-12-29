@@ -123,7 +123,7 @@ class InspectionApiTest {
         view = waitForSuggestions();
         assertEquals("REPEATS_EXISTING", item(view, 2).get("suggestion").get("status").asString());
 
-        JsonNode log = send(200, get("/api/suggestions/log"));
+        JsonNode log = send(200, get("/api/ai-log"));
         assertTrue(StreamSupport.stream(log.spliterator(), false).anyMatch(a ->
                 a.get("outcome").asString().equals("REJECTED") && a.get("reading").asInt() == 1 && a.get("rawOutput").asString().contains("smashed")));
 
@@ -242,6 +242,142 @@ class InspectionApiTest {
         view = send(201, multipart("/api/items/" + id(1) + "/photos")
                 .file(new MockMultipartFile("file", "21-in.jpg", null, TestFiles.jpeg(40, 30))).param("date", "MOVE_OUT"));
         assertFalse(item(view, 1).get("outPhotos").get(0).get("standIn").asBoolean(), "the content counts, not the name");
+    }
+
+    // ---- photo check ----
+
+    private static String look(String view, String... findings) {
+        return "{\"view\":\"" + view + "\",\"findings\":[" + String.join(",", findings) + "]}";
+    }
+
+    private static String mark(String photo, int x, String seen) {
+        return "{\"photo\":\"" + photo + "\",\"seen\":\"" + seen + "\",\"box\":{\"x1\":" + x + ",\"y1\":0,\"x2\":" + (x + 10)
+                + ",\"y2\":10},\"check\":\"Feel the edge\",\"note_quote\":null}";
+    }
+
+    private JsonNode addPhoto(int number, String date) throws Exception {
+        return send(201, multipart("/api/items/" + id(number) + "/photos")
+                .file(new MockMultipartFile("file", "p.jpg", null, TestFiles.jpeg(100, 50))).param("date", date));
+    }
+
+    private JsonNode checkPhotos(int number) throws Exception {
+        send(202, post("/api/items/" + id(number) + "/photo-check"));
+        for (int i = 0; i < 100; i++) {
+            if (!view().get("photoChecks").get("running").asBoolean()) {
+                return view();
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("the photo check did not finish");
+    }
+
+    @Test
+    void anAddedFindingWorksLikeAnyOtherNote() throws Exception {
+        entry(5, 4, "", false);
+        send(409, post("/api/items/" + id(5) + "/photo-check"));
+        addPhoto(5, "MOVE_IN");
+        JsonNode view = addPhoto(5, "MOVE_OUT");
+        assertEquals("SAME", item(view, 5).get("outcome").asString());
+        assertFalse(item(view, 5).get("needsDecision").asBoolean());
+        assertTrue(item(view, 5).get("photoCheck").isNull(), "nothing is checked before somebody asks");
+        assertEquals(1, view.get("photoChecks").get("waiting").asInt());
+
+        script().photoAnswer(1, look("different_spot", mark("move_out_1", 0, "Chip in the paint"), mark("move_out_1", 50, "Dark smudge")))
+                .photoAnswer(2, look("different_spot", mark("departure_1", 2, "Paint chip")));
+        view = checkPhotos(5);
+        JsonNode check = item(view, 5).get("photoCheck");
+        assertEquals("DIFFERENT_SPOT", check.get("view").asString());
+        assertEquals(2, check.get("findings").size());
+        assertEquals(2, check.get("findings").get(0).get("readings").asInt());
+        assertEquals(1, check.get("findings").get(1).get("readings").asInt());
+        assertEquals(item(view, 5).get("outPhotos").get(0).get("id").asString(), check.get("findings").get(0).get("photoId").asString());
+        assertEquals(2, view.get("photoChecks").get("openFindings").asInt());
+        assertEquals(0, view.get("photoChecks").get("waiting").asInt());
+
+        long chip = check.get("findings").get(0).get("id").asLong();
+        long smudge = check.get("findings").get(1).get("id").asLong();
+        view = send(200, post("/api/items/" + id(5) + "/findings/" + smudge + "/close"));
+        assertEquals("CLOSED", item(view, 5).get("photoCheck").get("findings").get(1).get("state").asString());
+        assertEquals(1, view.get("photoChecks").get("openFindings").asInt());
+        send(404, post("/api/items/" + id(5) + "/findings/" + smudge + "/close"));
+        send(404, post("/api/items/" + id(1) + "/findings/" + chip + "/close"));
+
+        view = send(200, put("/api/items/" + id(5) + "/move-out").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":4,\"note\":\"Chip in the paint by the frame\",\"couldNotCheck\":false,\"addedFindings\":[" + chip + "]}"));
+        assertTrue(item(view, 5).get("needsDecision").asBoolean());
+        assertEquals("COMPARE_NOTES", item(view, 5).get("job").asString());
+        assertTrue(item(view, 5).get("outNoteFromPhotoCheck").asBoolean());
+        assertTrue(item(view, 5).get("photoCheck").isNull(), "the findings were made for the old note");
+        assertFalse(item(entry(5, 4, "", false), 5).get("outNoteFromPhotoCheck").asBoolean());
+    }
+
+    @Test
+    void aChangedNoteOrPhotoClearsTheFindings() throws Exception {
+        entry(1, 2, "Bent", false);
+        addPhoto(1, "MOVE_OUT");
+        List<org.junit.jupiter.api.function.Executable> changes = List.of(
+                () -> entry(1, 2, "Bent and loose", false),
+                () -> addPhoto(1, "MOVE_IN"),
+                () -> send(200, delete("/api/photos/" + item(view(), 1).get("inPhotos").get(0).get("id").asString())));
+        for (int i = 0; i < changes.size(); i++) {
+            boolean moveIn = i == 2;
+            String look = moveIn ? "different_spot" : "no_move_in_photo";
+            script().photoAnswer(1, look(look, mark("move_out_1", 0, "Dent"))).photoAnswer(2, look(look));
+            assertEquals(1, checkPhotos(1).get("photoChecks").get("openFindings").asInt());
+            if (i == 0) {
+                assertFalse(item(entry(1, 3, "Bent", false), 1).get("photoCheck").isNull(), "a rating is not part of the check");
+            }
+            try {
+                changes.get(i).execute();
+            } catch (Throwable e) {
+                throw new AssertionError(e);
+            }
+            assertTrue(item(view(), 1).get("photoCheck").isNull());
+            assertFalse(item(view(), 1).get("outNoteFromPhotoCheck").asBoolean());
+        }
+    }
+
+    @Test
+    void openFindingsNeverBlockTheReportAndFailuresAreShown() throws Exception {
+        for (int number = 1; number <= 5; number++) {
+            entry(number, number == 5 ? null : 5, "", number == 5);
+        }
+        addPhoto(3, "MOVE_OUT");
+        script().photoFail(1, "The AI did not answer in time.").photoFail(2, "The AI did not answer in time.");
+        JsonNode view = checkPhotos(3);
+        assertEquals("FAILED", item(view, 3).get("photoCheck").get("status").asString());
+        assertEquals("The AI did not answer in time.", item(view, 3).get("photoCheck").get("message").asString());
+        assertEquals(1, view.get("photoChecks").get("waiting").asInt(), "it can be tried again");
+
+        String bad = look("no_move_in_photo", mark("move_out_1", 95, "Dent"));
+        script().photoAnswer(1, bad).photoAnswer(1, look("no_move_in_photo", mark("move_out_1", 90, "Dent")))
+                .photoFail(2, "The AI did not answer in time.");
+        view = checkPhotos(3);
+        assertEquals("ONE_READING", item(view, 3).get("photoCheck").get("status").asString());
+        JsonNode log = send(200, get("/api/ai-log"));
+        assertTrue(StreamSupport.stream(log.spliterator(), false).anyMatch(a -> a.get("task").asString().equals("PHOTO_CHECK")
+                && a.get("outcome").asString().equals("REJECTED") && a.get("rawOutput").asString().equals(bad)));
+
+        assertEquals(1, view.get("photoChecks").get("openFindings").asInt());
+        for (JsonNode room : view.get("rooms")) {
+            for (JsonNode i : room.get("items")) {
+                if (i.get("needsDecision").asBoolean()) {
+                    decide(200, i.get("number").asInt(), "DAMAGE", "");
+                }
+            }
+        }
+        assertFalse(send(200, post("/api/report/finalize")).get("finalizedAt").isNull());
+        send(409, post("/api/items/" + id(3) + "/photo-check"));
+    }
+
+    @Test
+    void thePhotoCheckNeedsAKeyAndSaysSo() throws Exception {
+        entry(1, 3, "Loose", false);
+        addPhoto(1, "MOVE_OUT");
+        script().available = false;
+        assertTrue(send(409, post("/api/photo-checks")).get("message").asString().contains("no API key"));
+        assertTrue(send(409, post("/api/items/" + id(1) + "/photo-check")).get("message").asString().contains("no API key"));
+        assertTrue(item(view(), 1).get("photoCheck").isNull());
     }
 
     /** Uses the official workbook when it is present on this computer. It is never part of the repository. */

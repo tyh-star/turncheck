@@ -22,11 +22,11 @@ mvn -DskipTests package && java -jar target/turncheck.jar
 
 Then open http://localhost:8080. The first start builds the app. After a code change, use `.\start.cmd rebuild`.
 
-### AI suggestions
+### The AI
 
 Set the environment variable `ANTHROPIC_API_KEY` to a Claude API key, then start the app from a new terminal. Never put the key in a file in this folder.
 
-Without a key everything else works, and the review page says that suggestions are unavailable. The model is `claude-sonnet-5-6`. Change it in `src/main/resources/application.yml` or with `--turncheck.ai.model=...`.
+Without a key everything else works, and the app says that suggestions and photo checks are unavailable. The model is `claude-sonnet-5-6`. Change it in `src/main/resources/application.yml` or with `--turncheck.ai.model=...`.
 
 ### Using a real phone
 
@@ -41,7 +41,7 @@ Open `http://<this computer's address>:8080` on the phone. Anyone on that networ
 ## The four steps
 
 1. **Move-in record.** Choose an Excel workbook with a Move-in tab. The record appears by room, missing ratings are flagged, and photos can be added.
-2. **Move-out entry.** One room at a time on a phone: a rating from 1 to 5, a note, a photo, or "Couldn't check". Each entry is saved as it is made.
+2. **Move-out entry.** One room at a time on a phone: a rating from 1 to 5, a note, a photo, or "Couldn't check". Each entry is saved as it is made. While still in the room, the AI can check a photo and say where to look more closely.
 3. **Review.** What changed, unsafe items first, with both ratings, notes and photos. The words a suggestion relies on are highlighted in the original note.
 4. **Report.** Ready to print, with photos from both dates. It holds only labels a person chose and can't be finalized while an item is waiting for a decision.
 
@@ -52,6 +52,7 @@ Open `http://<this computer's address>:8080` on the phone. Anyone on that networ
 | Did the rating go down, go up or stay the same? | Code. A missing rating means the item can't be compared. |
 | Which label might fit an item that got worse? | AI suggests, a person decides. |
 | Same rating and a new note: is there something new? | AI suggests, a person decides. |
+| Is there something in a photo that deserves a closer look? | AI points to it, a person looks and decides. |
 | What goes in the report? | A person. |
 
 Each item is read twice, in two separate requests. The second reading has its own wording, lists the options in the opposite order and never sees the first answer.
@@ -71,7 +72,29 @@ Every AI answer is checked on the server before anyone sees it:
 
 An answer that fails is sent back once. If the new answer fails too, that reading has no result. Every rejected answer stays in the AI check log with the reason.
 
+## Photo check
+
+Every item with a move-out photo has a button "Check photo with AI", on the phone and in Review. Review also has one button for all photos. The AI looks at the photos and says where to look more closely in person. It never suggests a label, changes a rating or says who caused something.
+
+It reads each item twice, in two separate requests. The app draws numbered outlines over the move-out photo and never changes the photo file. For each place it shows what is visible, what to check, and whether the note already mentions it. It shows at most three places. What both readings saw comes first, and the rest is marked "Only one reading saw this".
+
+A finding is not part of the record. "Add to note" puts its words into the move-out note, where the person can edit them before saving. "Nothing to add" closes it. The report never shows a finding that nobody added. The report page says how many are still open, but that doesn't block the final report.
+
+Each reading is checked on the server before anyone sees it:
+
+- Every outlined place is inside the photo and covers no more than half of it.
+- Words quoted from the move-out note are in that note, word for word.
+- The text uses none of the three labels and says nothing about cost, who pays or who caused it.
+- Nothing is called new unless the move-in and move-out photos show the same spot.
+- What the AI says about the photos fits the record. For example, it can't claim the same spot when there is no move-in photo.
+
+An answer that fails is sent back once, as with the labels. Every rejected answer stays in the AI check log. If one reading fails, the app shows the other one and says so. When the note or a photo changes, the findings for that item are cleared.
+
+**The photo check has not been measured yet.** We tried it only on the nine demo photos, which we also used to write the prompt. It can miss things, and it can point to harmless marks or reflections.
+
 ## Results
+
+These results are for the label suggestions, not for the photo check.
 
 An AI assistant (Codex) wrote 30 new cases. One person labelled them before the AI had answered any of them. The prompt and checks were then frozen, and the AI answered the cases in a single run.
 
@@ -122,7 +145,14 @@ The photos are stand-ins. They show one real apartment, not the made-up one in t
 
 ## Data
 
-The record and the photos stay in `./data` on this computer. Photos are re-encoded when they are added, which removes their metadata, including location. For each AI suggestion, the item's room, name, age, ratings and notes are sent to the Claude API. Photos are not sent.
+The record and the photos stay in `./data` on this computer. Photos are re-encoded when they are added, which removes their metadata, including location.
+
+Nothing is sent to the AI until someone presses a button. What is sent to the Claude API then depends on the button:
+
+| Button | Sent for each item |
+| --- | --- |
+| Suggest a label | Room, item name, age, both ratings and both notes. No photos. |
+| Check photo with AI | Room, item name, both notes and up to two photos per date. No ratings and no age. |
 
 ## Tests
 

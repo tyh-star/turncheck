@@ -3,6 +3,7 @@ import { api, ApiError } from '../api'
 import { AddItem } from '../parts/AddItem'
 import { Button, Notice, RatingText } from '../parts/basics'
 import { NoteText } from '../parts/NoteText'
+import { openFindings, PhotoCheck, savingClears, withWords } from '../parts/PhotoCheck'
 import { PhotoEditor, PhotoRow } from '../parts/Photos'
 import { hasPhotos, useInspection } from '../state'
 import type { Item } from '../types'
@@ -73,7 +74,7 @@ export function MoveOut({ room }: { room?: string }) {
   )
 }
 
-type Draft = { rating: number | null; note: string; couldNotCheck: boolean }
+type Draft = { rating: number | null; note: string; couldNotCheck: boolean; addedFindings: number[] }
 
 function Entry({ item, locked }: { item: Item; locked: boolean }) {
   const { setView } = useInspection()
@@ -82,11 +83,15 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
     rating: item.outRating,
     note: item.outNote,
     couldNotCheck: item.outStatus === 'COULD_NOT_CHECK',
+    addedFindings: [],
   })
-  const [status, setStatus] = useState<'idle' | 'waiting' | 'saving' | 'failed'>('idle')
+  const [status, setStatus] = useState<'idle' | 'waiting' | 'held' | 'saving' | 'failed'>('idle')
   const [error, setError] = useState('')
   const pending = useRef<Draft | null>(null)
   const timer = useRef<number>(undefined)
+  const noteField = useRef<HTMLTextAreaElement>(null)
+  const photoCheck = useRef<HTMLDivElement>(null)
+  const findings = openFindings(item)
 
   const save = useCallback(async () => {
     window.clearTimeout(timer.current)
@@ -97,6 +102,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
     try {
       setView(await api.saveMoveOut(item.id, entry))
       setStatus(pending.current ? 'waiting' : 'idle')
+      setDraft((d) => ({ ...d, addedFindings: [] }))
       setError('')
     } catch (e) {
       pending.current ??= entry
@@ -115,11 +121,18 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
     }
   }, [save])
 
+  // A changed note clears the findings. So while there are any, or the photo is being read, it waits for the person.
+  const deciding = item.checkingPhotos || findings.length > 0
+  useEffect(() => {
+    if (status === 'held' && !deciding) void save()
+  }, [status, deciding, save])
+
   function change(next: Draft, wait: number) {
     setDraft(next)
     pending.current = next
     window.clearTimeout(timer.current)
-    if (wait === 0) void save()
+    if (deciding && next.note.trim() !== item.outNote) setStatus('held')
+    else if (wait === 0) void save()
     else {
       setStatus('waiting')
       timer.current = window.setTimeout(save, wait)
@@ -138,6 +151,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
         </div>
         <p role="status" className="pt-1 text-right text-[0.92rem] whitespace-nowrap">
           {status === 'saving' || status === 'waiting' ? <span className="text-soft">Saving…</span>
+            : status === 'held' ? <span className="font-semibold">Not saved yet</span>
             : status === 'failed' ? <span className="font-semibold text-alarm">Not saved</span>
             : done(item) && item.outSavedAt ? <span className="font-semibold text-pen">Saved {time(item.outSavedAt)}</span>
             : <span className="text-soft">Not entered</span>}
@@ -186,12 +200,13 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
       <label className="block font-semibold">
         Note
         <textarea
+          ref={noteField}
           value={draft.note}
           disabled={locked}
           rows={2}
           maxLength={2000}
           onChange={(e) => change({ ...draft, note: e.target.value }, 700)}
-          onBlur={save}
+          onBlur={() => status !== 'held' && void save()}
           className="mt-1.5 block w-full rounded-[3px] border border-ink/55 bg-paper px-3 py-2 font-serif text-[1.08rem] font-normal"
         />
       </label>
@@ -200,6 +215,18 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
           {wentDown ? 'The rating went down. Write what you see: the suggested label is based on this note.' : 'Write why it couldn’t be checked.'}
         </p>
       )}
+      {status === 'held' && !item.checkingPhotos && (
+        <div className="space-y-2">
+          <p>{savingClears(item, draft.addedFindings) ?? 'Edit the note if you like, then save it.'}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button kind="primary" onClick={save}>Save note</Button>
+            <Button onClick={() => change({ ...draft, note: item.outNote, addedFindings: [] }, 0)}>Cancel</Button>
+            {findings.length > draft.addedFindings.length && (
+              <Button kind="quiet" onClick={() => photoCheck.current?.scrollIntoView({ block: 'center' })}>Back to the findings</Button>
+            )}
+          </div>
+        </div>
+      )}
       {status === 'failed' && (
         <Notice tone="error">
           <p>{error}</p>
@@ -207,7 +234,18 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
         </Notice>
       )}
 
-      <PhotoEditor item={item} date="MOVE_OUT" locked={locked} large />
+      <PhotoEditor item={item} date="MOVE_OUT" locked={locked} large findings={findings} />
+      <div ref={photoCheck}>
+        <PhotoCheck
+          item={item}
+          added={draft.addedFindings}
+          beforeCheck={save}
+          onAdd={(finding) => {
+            change({ ...draft, note: withWords(draft.note, finding.seen), addedFindings: [...draft.addedFindings, finding.id] }, 0)
+            noteField.current?.scrollIntoView({ block: 'center' })
+          }}
+        />
+      </div>
     </section>
   )
 }

@@ -4,6 +4,7 @@ import app.turncheck.inspection.FinalLabel;
 import app.turncheck.inspection.InspectionService;
 import app.turncheck.inspection.InspectionView;
 import app.turncheck.inspection.InspectionView.LoggedAttempt;
+import app.turncheck.inspection.PhotoCheckRunner;
 import app.turncheck.inspection.SuggestionRunner;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -33,7 +34,8 @@ class ApiController {
     record NewItem(String room, String name, String age, Integer rating, String note) {
     }
 
-    record MoveOutEntry(Integer rating, String note, boolean couldNotCheck) {
+    /** @param addedFindings findings of the photo check whose words are in this note; may be left out */
+    record MoveOutEntry(Integer rating, String note, boolean couldNotCheck, List<Long> addedFindings) {
     }
 
     record DecisionRequest(FinalLabel label, String note) {
@@ -43,10 +45,12 @@ class ApiController {
 
     private final InspectionService inspection;
     private final SuggestionRunner runner;
+    private final PhotoCheckRunner photoRunner;
 
-    ApiController(InspectionService inspection, SuggestionRunner runner) {
+    ApiController(InspectionService inspection, SuggestionRunner runner, PhotoCheckRunner photoRunner) {
         this.inspection = inspection;
         this.runner = runner;
+        this.photoRunner = photoRunner;
     }
 
     @GetMapping("/inspection")
@@ -68,7 +72,8 @@ class ApiController {
 
     @PutMapping("/items/{id}/move-out")
     InspectionView saveMoveOut(@PathVariable long id, @RequestBody MoveOutEntry entry) {
-        return inspection.saveMoveOut(id, entry.rating(), entry.note(), entry.couldNotCheck());
+        return inspection.saveMoveOut(id, entry.rating(), entry.note(), entry.couldNotCheck(),
+                entry.addedFindings() == null ? List.of() : entry.addedFindings());
     }
 
     @PostMapping("/items/{id}/photos")
@@ -104,7 +109,26 @@ class ApiController {
         return inspection.view();
     }
 
-    @GetMapping("/suggestions/log")
+    @PostMapping("/photo-checks")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    InspectionView checkAllPhotos() {
+        photoRunner.startAll();
+        return inspection.view();
+    }
+
+    @PostMapping("/items/{id}/photo-check")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    InspectionView checkPhotos(@PathVariable long id) {
+        photoRunner.startOne(id);
+        return inspection.view();
+    }
+
+    @PostMapping("/items/{id}/findings/{finding}/close")
+    InspectionView closeFinding(@PathVariable long id, @PathVariable long finding) {
+        return inspection.closeFinding(id, finding);
+    }
+
+    @GetMapping("/ai-log")
     List<LoggedAttempt> log() {
         return inspection.attempts();
     }

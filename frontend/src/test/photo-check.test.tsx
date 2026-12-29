@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import App from '../App'
+import type { Inspection, Item } from '../types'
+import { checked, finding, inspection, item, photo } from './inspection'
+
+let saved: Item[] = []
+let more: Partial<Inspection> = {}
+let sent: { method: string; url: string; body: any }[] = []
+
+beforeEach(() => {
+  window.scrollTo = () => {}
+  Element.prototype.scrollIntoView = () => {}
+  sent = []
+  more = {}
+  vi.stubGlobal('fetch', async (url: string, options: RequestInit = {}) => {
+    const { method = 'GET' } = options
+    const body = options.body ? JSON.parse(options.body as string) : undefined
+    if (method !== 'GET') sent.push({ method, url, body })
+    const [, id, rest] = url.match(/^\/api\/items\/(\d+)\/(.+)$/) ?? []
+    const change = (next: (i: Item) => Partial<Item>) => {
+      saved = saved.map((i) => (i.id === Number(id) ? item(i.number, i.room, i.name, { ...i, ...next(i) }) : i))
+    }
+    if (rest === 'move-out') {
+      change((i) => ({
+        outRating: body.rating, outNote: body.note,
+        photoCheck: body.note === i.outNote ? i.photoCheck : null,
+        outNoteFromPhotoCheck: i.outNoteFromPhotoCheck || body.addedFindings.length > 0,
+      }))
+    }
+    const close = rest?.match(/^findings\/(\d+)\/close$/)
+    if (close) {
+      change((i) => ({ photoCheck: { ...i.photoCheck!, findings: i.photoCheck!.findings.map((f) => (f.id === Number(close[1]) ? { ...f, state: 'CLOSED' } : f)) } }))
+    }
+    return new Response(JSON.stringify(inspection(saved, more)))
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.location.hash = ''
+})
+
+const open = (page: string) => {
+  window.location.hash = `#/${page}`
+  render(<App />)
+  return userEvent.setup()
+}
+const outlines = () => [...document.querySelectorAll<HTMLElement>('[data-outline]')]
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+test('nothing is sent to the AI before the button is pressed', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')] })]
+  const user = open('move-out/Hallway')
+  const button = await screen.findByRole('button', { name: 'Check photo of Coat shelf with AI' })
+  expect(screen.getByText('The photos and notes are sent to the AI.')).toBeTruthy()
+  expect(sent).toEqual([])
+  await user.click(button)
+  await waitFor(() => expect(sent.map((s) => s.url)).toEqual(['/api/items/1/photo-check']))
+})
+
+test('on the phone, an added finding waits in the note until the person saves it', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', {
+    outRating: 4, outNote: 'Dusty', outPhotos: [photo('a')],
+    photoCheck: checked([finding(1, 'a', 'Bracket hangs down'), finding(2, 'a', 'Dark smudge')]),
+  })]
+  const user = open('move-out/Hallway')
+  await user.click(await screen.findByRole('button', { name: 'Add finding 1 of Coat shelf to the note' }))
+  const note = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Note' })
+  expect(note.value).toBe('Dusty. Bracket hangs down')
+  await user.type(note, ' on the left')
+  await user.tab()
+  await wait(900)
+  expect(sent).toEqual([])
+  expect(screen.getByText(/clears the finding you haven’t used/)).toBeTruthy()
+
+  await user.click(screen.getByRole('button', { name: 'Save note' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0].body).toMatchObject({ rating: 4, note: 'Dusty. Bracket hangs down on the left', addedFindings: [1] })
+  await waitFor(() => expect(outlines()).toEqual([]))
+})
+
+test('on the phone, cancelling keeps the old note and the findings', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')], photoCheck: checked([finding(1, 'a', 'Bracket hangs down')]) })]
+  const user = open('move-out/Hallway')
+  await user.click(await screen.findByRole('button', { name: /^Add finding 1/ }))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Note' }).value).toBe('')
+  expect(await screen.findByRole('button', { name: /^Add finding 1/ })).toBeTruthy()
+  expect(saved[0].outNote).toBe('')
+})
+
+test('a note typed while the photo is being read waits, so it does not throw the result away', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')], checkingPhotos: true })]
+  const user = open('move-out/Hallway')
+  await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'Dusty')
+  await wait(900)
+  expect(sent).toEqual([])
+  saved = [item(1, 'Hallway', 'Coat shelf', { ...saved[0], checkingPhotos: false, photoCheck: checked([]) })]
+  await waitFor(() => expect(saved[0].outNote).toBe('Dusty'), { timeout: 3000 })
+})
+
+test('Review shows where to look, what to check and what the note already says', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', {
+    outRating: 3, outNote: 'Bracket bent', inPhotos: [photo('in')], outPhotos: [photo('a'), photo('b')],
+    photoCheck: checked([
+      finding(1, 'b', 'Bent bracket on the left', { noteQuote: 'Bracket bent' }),
+      finding(2, 'a', 'Dark smudge', { readings: 1 }),
+    ], { view: 'DIFFERENT_SPOT' }),
+  })]
+  const user = open('review')
+  const check = within(await screen.findByRole('region', { name: 'Photo check of Coat shelf' }))
+  const [first, second] = check.getAllByRole('listitem').map((li) => li.textContent!)
+  expect(first).toContain('Photo 2: Bent bracket on the left')
+  expect(first).toContain('Check: Feel the edge')
+  expect(first).toContain('Already in the note: “Bracket bent”')
+  expect(first).not.toContain('Only one reading saw this')
+  expect(second).toContain('Not in the note')
+  expect(second).toContain('Only one reading saw this')
+  expect(check.getByText('The two photos show different spots, so they can’t show whether this is new.')).toBeTruthy()
+
+  expect(outlines().map((o) => [o.dataset.outline, o.style.left, o.style.top, o.style.width, o.style.height, o.parentElement!.querySelector('img')!.alt]))
+    .toEqual([['2', '25%', '50%', '10%', '20%', 'Coat shelf, move-out photo 1'], ['1', '25%', '50%', '10%', '20%', 'Coat shelf, move-out photo 2']])
+
+  await user.click(check.getByRole('button', { name: 'Nothing to add for finding 2 of Coat shelf' }))
+  await waitFor(() => expect(outlines()).toHaveLength(1))
+  expect(saved[0].outNote).toBe('Bracket bent')
+})
+
+test('in Review, an added finding becomes a note and the item gets a label like any other', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')], photoCheck: checked([finding(1, 'a', 'Bracket hangs down')]) })]
+  const user = open('review')
+  await screen.findByRole('heading', { name: /^No change, with photos/ })
+  await user.click(screen.getByRole('button', { name: 'Add finding 1 of Coat shelf to the note' }))
+  expect(sent).toEqual([])
+  await user.click(screen.getByRole('button', { name: 'Save note' }))
+  await screen.findByRole('heading', { name: /^Same rating, with a move-out note/ })
+  expect(sent[0].body).toEqual({ rating: 4, note: 'Bracket hangs down', couldNotCheck: false, addedFindings: [1] })
+  expect(screen.getByText('Words were added to this note after a photo check.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Suggest a label for Coat shelf' })).toBeTruthy()
+})
+
+test('the report never shows a finding, only how many are open, and can still be finalized', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')], photoCheck: checked([finding(1, 'a', 'Bracket hangs down'), finding(2, 'a', 'Dark smudge')]) })]
+  open('report')
+  expect(await screen.findByText(/2 photo findings still open/)).toBeTruthy()
+  expect(outlines()).toEqual([])
+  expect(document.body.textContent).not.toMatch(/Bracket hangs down|Dark smudge|Feel the edge/)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Finalize report' }).disabled).toBe(false)
+})
+
+test('a missing reading, a failed check and a missing key are all said plainly', async () => {
+  const photos = { outRating: 3, outNote: 'Bent', outPhotos: [photo('a')] }
+  saved = [
+    item(1, 'Hallway', 'Coat shelf', { ...photos, photoCheck: checked([finding(1, 'a', 'Dent', { readings: 1 })], { status: 'ONE_READING', message: 'The AI did not answer in time.' }) }),
+    item(2, 'Hallway', 'Lamp', { ...photos, photoCheck: checked([], { status: 'FAILED', view: null, message: 'The API could not be reached.' }) }),
+    item(3, 'Hallway', 'Door', { ...photos, photoCheck: checked([]) }),
+  ]
+  open('review')
+  const region = async (name: string) => (await screen.findByRole('region', { name: `Photo check of ${name}` })).textContent!
+  expect(await region('Coat shelf')).toContain('Only one of the two readings gave a result. The other one: The AI did not answer in time.')
+  expect(await region('Coat shelf')).not.toContain('Only one reading saw this')
+  expect(await region('Lamp')).toContain('The photo check failed: there is no result.The API could not be reached.Try again')
+  expect(await region('Door')).toContain('The AI saw nothing to look at more closely. It can miss things.')
+
+  cleanup()
+  saved = [item(1, 'Hallway', 'Coat shelf', photos)]
+  more = { ai: { available: false, model: '', running: false, done: 0, total: 0, waiting: 0 } }
+  open('review')
+  expect(await region('Coat shelf')).toBe('The photo check is unavailable because no API key is set.')
+})

@@ -54,8 +54,8 @@ export default function App() {
     }
   }, [load])
 
-  // While suggestions are being made, keep the screen up to date.
-  const running = view?.ai.running ?? false
+  // While the AI is working, keep the screen up to date.
+  const running = !!view && (view.ai.running || view.photoChecks.running)
   useEffect(() => {
     if (!running) return
     const timer = setInterval(load, 900)

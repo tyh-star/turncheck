@@ -51,20 +51,23 @@ export const api = {
     inOrder(() => request('POST', '/inspection/move-in', form({ file, replace: String(replace) }))),
   addItem: (item: { room: string; name: string; age: string; rating: number | null; note: string }): Changed =>
     inOrder(() => request('POST', '/items', item)),
-  saveMoveOut: (id: number, entry: { rating: number | null; note: string; couldNotCheck: boolean }): Changed =>
+  saveMoveOut: (id: number, entry: { rating: number | null; note: string; couldNotCheck: boolean; addedFindings: number[] }): Changed =>
     inOrder(() => request('PUT', `/items/${id}/move-out`, entry)),
   addPhoto: (id: number, date: PhotoDate, file: File): Changed =>
     inOrder(() => request('POST', `/items/${id}/photos`, form({ date, file }))),
   deletePhoto: (id: string): Changed => inOrder(() => request('DELETE', `/photos/${id}`)),
   suggestAll: (): Changed => inOrder(() => request('POST', '/suggestions')),
   suggestOne: (id: number): Changed => inOrder(() => request('POST', `/items/${id}/suggestion`)),
+  checkAllPhotos: (): Changed => inOrder(() => request('POST', '/photo-checks')),
+  checkPhotos: (id: number): Changed => inOrder(() => request('POST', `/items/${id}/photo-check`)),
+  closeFinding: (id: number, finding: number): Changed => inOrder(() => request('POST', `/items/${id}/findings/${finding}/close`)),
   decide: (id: number, label: FinalLabel, note: string): Changed =>
     inOrder(() => request('PUT', `/items/${id}/decision`, { label, note })),
   undoDecision: (id: number): Changed => inOrder(() => request('DELETE', `/items/${id}/decision`)),
   finalize: (): Changed => inOrder(() => request('POST', '/report/finalize')),
   reopen: (): Changed => inOrder(() => request('POST', '/report/reopen')),
   evaluation: (): Promise<{ results: unknown }> => request('GET', '/evaluation'),
-  log: (): Promise<LoggedAttempt[]> => request('GET', '/suggestions/log'),
+  log: (): Promise<LoggedAttempt[]> => request('GET', '/ai-log'),
 }
 
 export const photoUrl = (id: string) => `/api/photos/${id}`

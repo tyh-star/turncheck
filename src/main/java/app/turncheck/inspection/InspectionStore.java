@@ -1,15 +1,23 @@
 package app.turncheck.inspection;
 
-import app.turncheck.ai.Job;
 import app.turncheck.ai.Label;
 import app.turncheck.ai.Reading;
 import app.turncheck.ai.Reading.AttemptOutcome;
 import app.turncheck.ai.SuggestionChecks.Failure;
 import app.turncheck.ai.SuggestionResult;
 import app.turncheck.ai.SuggestionResult.Status;
+import app.turncheck.ai.photo.Box;
+import app.turncheck.ai.photo.Finding;
+import app.turncheck.ai.photo.PhotoReading;
+import app.turncheck.ai.photo.PhotoResult;
+import app.turncheck.ai.photo.View;
 import app.turncheck.inspection.InspectionView.Decision;
+import app.turncheck.inspection.InspectionView.FindingState;
 import app.turncheck.inspection.InspectionView.LoggedAttempt;
+import app.turncheck.inspection.InspectionView.LoggedTask;
 import app.turncheck.inspection.InspectionView.Photo;
+import app.turncheck.inspection.InspectionView.PhotoCheck;
+import app.turncheck.inspection.InspectionView.PhotoFinding;
 import app.turncheck.inspection.InspectionView.ReadingView;
 import app.turncheck.inspection.InspectionView.Suggestion;
 import app.turncheck.inspection.Item.EntryStatus;
@@ -92,9 +100,11 @@ class InspectionStore {
         return key.getKey().longValue();
     }
 
-    void saveMoveOut(long id, EntryStatus status, Integer rating, String note) {
-        db.sql("update item set out_status = ?, out_rating = ?, out_note = ?, out_saved_at = ? where id = ?")
-                .params(params(status.name(), rating, note, OffsetDateTime.now(), id)).update();
+    void saveMoveOut(long id, EntryStatus status, Integer rating, String note, boolean noteFromPhotoCheck) {
+        db.sql("""
+                update item set out_status = ?, out_rating = ?, out_note = ?, out_note_from_photo_check = ?, out_saved_at = ?
+                where id = ?""")
+                .params(params(status.name(), rating, note, noteFromPhotoCheck, OffsetDateTime.now(), id)).update();
     }
 
     private static Item item(ResultSet rs, int n) throws SQLException {
@@ -102,7 +112,8 @@ class InspectionStore {
                 rs.getString("name"), rs.getString("age"), rs.getObject("in_rating", Integer.class),
                 rs.getString("in_note"), EntryStatus.valueOf(rs.getString("out_status")),
                 rs.getObject("out_rating", Integer.class), rs.getString("out_note"),
-                rs.getObject("out_saved_at", OffsetDateTime.class), rs.getBoolean("added_by_hand"));
+                rs.getObject("out_saved_at", OffsetDateTime.class), rs.getBoolean("added_by_hand"),
+                rs.getBoolean("out_note_from_photo_check"));
     }
 
     // ---- photos ----
@@ -128,6 +139,10 @@ class InspectionStore {
 
     boolean photoExists(String id) {
         return db.sql("select count(*) from photo where id = ?").param(id).query(Integer.class).single() > 0;
+    }
+
+    long itemOfPhoto(String id) {
+        return db.sql("select item_id from photo where id = ?").param(id).query(Long.class).single();
     }
 
     void deletePhoto(String id) {
@@ -195,17 +210,90 @@ class InspectionStore {
         return byItem;
     }
 
+    /** Every answer of both AI tasks, the latest first. */
     List<LoggedAttempt> attempts() {
         return db.sql("""
-                select a.*, r.number reading, s.job, s.created_at, s.active, i.number item_number, i.room, i.name
+                select 'LABEL' task, a.id, r.number reading, a.number, a.outcome, a.raw_output, a.stop_reason, a.model,
+                       a.failures, s.created_at, s.active, i.number item_number, i.room, i.name
                 from ai_attempt a join reading r on r.id = a.reading_id
                 join suggestion s on s.id = r.suggestion_id join item i on i.id = s.item_id
-                order by a.id desc""").query((rs, n) -> new LoggedAttempt(rs.getLong("id"), rs.getInt("item_number"),
-                rs.getString("room"), rs.getString("name"), Job.valueOf(rs.getString("job")),
+                union all
+                select 'PHOTO_CHECK', a.id, a.reading, a.number, a.outcome, a.raw_output, a.stop_reason, a.model,
+                       a.failures, c.created_at, c.active, i.number, i.room, i.name
+                from photo_check_attempt a join photo_check c on c.id = a.photo_check_id join item i on i.id = c.item_id
+                order by created_at desc, id desc""").query((rs, n) -> new LoggedAttempt(LoggedTask.valueOf(rs.getString("task")),
+                rs.getLong("id"), rs.getInt("item_number"), rs.getString("room"), rs.getString("name"),
                 rs.getInt("reading"), rs.getInt("number"),
                 AttemptOutcome.valueOf(rs.getString("outcome")), rs.getString("raw_output"), rs.getString("stop_reason"),
                 rs.getString("model"), JSON.readValue(rs.getString("failures"), new TypeReference<List<Failure>>() { }),
                 rs.getObject("created_at", OffsetDateTime.class), rs.getBoolean("active"))).list();
+    }
+
+    // ---- photo checks ----
+
+    void clearPhotoCheck(long itemId) {
+        db.sql("update photo_check set active = false where item_id = ?").param(itemId).update();
+    }
+
+    /** @param photoIds the move-out photos that were sent, in that order */
+    void insertPhotoCheck(long itemId, List<String> photoIds, PhotoResult result, boolean active) {
+        if (active) {
+            clearPhotoCheck(itemId);
+        }
+        GeneratedKeyHolder key = new GeneratedKeyHolder();
+        db.sql("""
+                insert into photo_check (item_id, status, photo_view, message, prompt_version, active, created_at)
+                values (?, ?, ?, ?, ?, ?, ?)""")
+                .params(params(itemId, result.status().name(), result.view() == null ? null : result.view().name(),
+                        result.message(), result.promptVersion(), active, OffsetDateTime.now()))
+                .update(key, "id");
+        long checkId = key.getKey().longValue();
+        int number = 1;
+        for (PhotoResult.Merged merged : result.findings()) {
+            Finding f = merged.finding();
+            db.sql("""
+                    insert into photo_finding (photo_check_id, number, photo_id, x, y, w, h, seen, to_check, note_quote, readings, state)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                    .params(params(checkId, number++, photoIds.get(f.photo()), f.box().x(), f.box().y(), f.box().w(), f.box().h(),
+                            f.seen(), f.check(), f.noteQuote(), merged.readings(), FindingState.OPEN.name())).update();
+        }
+        for (PhotoReading reading : result.readings()) {
+            for (Reading.Attempt a : reading.attempts()) {
+                db.sql("""
+                        insert into photo_check_attempt (photo_check_id, reading, number, outcome, raw_output, stop_reason, model, failures)
+                        values (?, ?, ?, ?, ?, ?, ?, ?)""")
+                        .params(params(checkId, reading.number(), a.number(), a.outcome().name(), a.rawOutput(), a.stopReason(),
+                                a.model(), JSON.writeValueAsString(a.failures()))).update();
+            }
+        }
+    }
+
+    Map<Long, PhotoCheck> activePhotoChecks() {
+        Map<Long, List<PhotoFinding>> findings = new HashMap<>();
+        db.sql("select f.* from photo_finding f join photo_check c on c.id = f.photo_check_id where c.active order by f.number")
+                .query(rs -> {
+                    findings.computeIfAbsent(rs.getLong("photo_check_id"), k -> new ArrayList<>()).add(new PhotoFinding(
+                            rs.getLong("id"), rs.getInt("number"), rs.getString("photo_id"),
+                            new Box(rs.getDouble("x"), rs.getDouble("y"), rs.getDouble("w"), rs.getDouble("h")),
+                            rs.getString("seen"), rs.getString("to_check"), rs.getString("note_quote"), rs.getInt("readings"),
+                            FindingState.valueOf(rs.getString("state"))));
+                });
+        Map<Long, PhotoCheck> byItem = new HashMap<>();
+        db.sql("select * from photo_check where active").query(rs -> {
+            String view = rs.getString("photo_view");
+            byItem.put(rs.getLong("item_id"), new PhotoCheck(PhotoResult.Status.valueOf(rs.getString("status")),
+                    view == null ? null : View.valueOf(view), rs.getString("message"),
+                    rs.getObject("created_at", OffsetDateTime.class), findings.getOrDefault(rs.getLong("id"), List.of())));
+        });
+        return byItem;
+    }
+
+    /** @return false when it is not an open finding of this item's current check */
+    boolean settleFinding(long itemId, long findingId, FindingState state) {
+        return db.sql("""
+                update photo_finding set state = ? where id = ? and state = 'OPEN'
+                and photo_check_id in (select id from photo_check where item_id = ? and active)""")
+                .params(state.name(), findingId, itemId).update() > 0;
     }
 
     // ---- decisions ----
