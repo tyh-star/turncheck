@@ -46,6 +46,20 @@ export function time(value: string): string {
 
 export const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
+/** How many items have a label and why. The number can be higher than the number of items that got worse. */
+export function labelCount(items: Item[]): string {
+  const labelled = items.filter((i) => i.decision && i.decision.finalLabel !== 'NO_NEW_ISSUE')
+  if (labelled.length === 0) return 'No item has a label yet.'
+  const worse = items.filter((i) => i.outcome === 'WORSE').length
+  const same = labelled.filter((i) => i.outcome === 'SAME')
+  const got = labelled.length - same.length
+  const parts = [
+    got > 0 && (got === worse ? `the ${worse} that got worse` : `${got} of the ${worse} that got worse`),
+    same.length > 0 && `${same.length} with the same rating (${same.map((i) => `${i.room}, ${i.name}`).join('; ')})`,
+  ].filter(Boolean)
+  return `${count(labelled.length, 'item has', 'items have')} a label: ${parts.join(' and ')}.`
+}
+
 /** Why an item can't be compared. Never a guess about its condition. */
 export function whyNotCompared(item: Item): string {
   if (item.inRating === null && item.outRating === null) return 'There is no rating on either date.'

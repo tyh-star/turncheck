@@ -242,8 +242,6 @@ class InspectionApiTest {
         view = send(201, multipart("/api/items/" + id(1) + "/photos")
                 .file(new MockMultipartFile("file", "21-in.jpg", null, TestFiles.jpeg(40, 30))).param("date", "MOVE_OUT"));
         assertFalse(item(view, 1).get("outPhotos").get(0).get("standIn").asBoolean(), "the content counts, not the name");
-        assertTrue(mvc.perform(get("/api/photo-sources")).andReturn().getResponse().getContentAsString()
-                .contains("Aaron Gustafson"));
     }
 
     /** Uses the official workbook when it is present on this computer. It is never part of the repository. */

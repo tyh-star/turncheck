@@ -26,6 +26,7 @@ export default function App() {
   const [view, setView] = useState<Inspection | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [page = '', ...rest] = useRoute()
+  const current = page || 'move-in'
 
   const load = useCallback(async () => {
     try {
@@ -35,7 +36,23 @@ export default function App() {
       setError(e as ApiError)
     }
   }, [])
-  useEffect(() => void load(), [load])
+
+  // Another phone or tab may have saved something, so every page starts from what is saved now.
+  const [loadedFor, setLoadedFor] = useState('')
+  useEffect(() => {
+    let open = true
+    void load().then(() => open && setLoadedFor(current))
+    return () => { open = false }
+  }, [load, current])
+  useEffect(() => {
+    const comeBack = () => void (document.visibilityState === 'visible' && load())
+    document.addEventListener('visibilitychange', comeBack)
+    window.addEventListener('focus', comeBack)
+    return () => {
+      document.removeEventListener('visibilitychange', comeBack)
+      window.removeEventListener('focus', comeBack)
+    }
+  }, [load])
 
   // While suggestions are being made, keep the screen up to date.
   const running = view?.ai.running ?? false
@@ -46,7 +63,6 @@ export default function App() {
   }, [running, load])
 
   const state = useMemo(() => (view ? { view, setView } : null), [view])
-  const current = page || 'move-in'
 
   if (!state) {
     return (
@@ -64,6 +80,7 @@ export default function App() {
   }
 
   const loaded = state.view.loaded
+  const outdated = (current === 'review' || current === 'report') && loadedFor !== current
   return (
     <InspectionContext value={state}>
       <header className="bg-ink text-white print:hidden">
@@ -101,7 +118,8 @@ export default function App() {
         <div className="mx-auto max-w-[1180px] px-5 pt-4 print:hidden"><ErrorNotice error={error} /></div>
       )}
       <div className="pb-16 sm:pt-6 print:p-0">
-        {current === 'evaluation' ? <Evaluation />
+        {outdated ? <Sheet><p role="status">Loading the inspection…</p></Sheet>
+          : current === 'evaluation' ? <Evaluation />
           : !loaded || current === 'move-in' ? <MoveIn />
           : current === 'move-out' ? <MoveOut room={rest[0]} />
           : current === 'review' ? <Review />

@@ -106,6 +106,18 @@ node scripts/demo-setup.mjs "path\to\workbook.xlsx"
 
 The workbook needs a Move-in and a Move-out tab. The script uses the same HTTP endpoints as the screens. It leaves the Entrance room empty and decides no label. Each run gets its own folder in `demo-data`. Stop a running TurnCheck first, or add `--port 8081`.
 
+To import the workbook yourself, start the app on a new folder and choose the workbook on the first page. Then let the script add the rest to the running app:
+
+```powershell
+.\start.cmd --turncheck.data-dir=./demo-data/my-demo
+```
+
+```powershell
+node scripts/demo-setup.mjs "path\to\workbook.xlsx" --after-import
+```
+
+The script changes nothing if the record doesn't match the workbook or already has entries or photos.
+
 The photos are stand-ins. They show one real apartment, not the made-up one in the sample data. They were taken by Aaron Gustafson and are published under CC BY-SA 2.0. See [demo/photos/SOURCES.md](demo/photos/SOURCES.md).
 
 ## Data
@@ -118,7 +130,7 @@ The record and the photos stay in `./data` on this computer. Photos are re-encod
 mvn test
 ```
 
-The tests don't call the Claude API.
+This runs the server tests and the screen tests. They don't call the Claude API.
 
 ## Built with
 

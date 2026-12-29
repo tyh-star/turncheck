@@ -106,6 +106,17 @@
               </arguments>
             </configuration>
           </execution>
+          <execution>
+            <id>frontend-test</id>
+            <phase>test</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <skip>${skipTests}</skip>
+              <arguments>
+                <argument>test</argument>
+              </arguments>
+            </configuration>
+          </execution>
         </executions>
       </plugin>
       <!-- Puts the commit into the build, so an evaluation can say which code produced it. Nothing else is recorded. -->

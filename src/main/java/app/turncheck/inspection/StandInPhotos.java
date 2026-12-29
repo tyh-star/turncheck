@@ -20,11 +20,9 @@ import java.util.Set;
 @Component
 public class StandInPhotos {
 
-    private final Path sources;
     private final Set<String> known = new HashSet<>();
 
     StandInPhotos(@Value("${turncheck.demo-photos-dir}") Path folder) throws IOException {
-        this.sources = folder.resolve("SOURCES.md");
         if (Files.isDirectory(folder)) {
             try (DirectoryStream<Path> photos = Files.newDirectoryStream(folder, "*.jpg")) {
                 for (Path photo : photos) {
@@ -36,15 +34,6 @@ public class StandInPhotos {
 
     boolean contains(byte[] upload) {
         return known.contains(sha256(upload));
-    }
-
-    /** Where the photos come from, as written beside them. */
-    public String sources() {
-        try {
-            return Files.readString(sources);
-        } catch (IOException e) {
-            throw ProblemException.notFound("The file demo/photos/SOURCES.md is missing.");
-        }
     }
 
     private static String sha256(byte[] bytes) {

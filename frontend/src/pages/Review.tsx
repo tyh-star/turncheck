@@ -21,6 +21,16 @@ export function Review() {
   const unchanged = rest.filter((i) => i.outcome === 'SAME' && !i.needsDecision)
   const open = rest.filter((i) => i.outcome === null)
   const { counts } = view
+  const sections: SectionProps[] = [
+    { title: 'Unsafe', intro: 'Rated 1 at move-out. Look at these first.', items: unsafe },
+    { title: 'Got worse', items: worse },
+    { title: 'Same rating, with a move-out note', short: 'Same rating', intro: 'The rating didn’t change, but the note may describe something new.', items: sameWithNote },
+    { title: 'Can’t be compared', intro: 'A rating is missing, so no change is claimed and no label is suggested.', items: cannot },
+    { title: 'Got better', intro: 'A change that needs no label.', items: better },
+    { title: 'No change', items: unchanged.filter((i) => !hasPhotos(i)), asList: true },
+    { title: 'No change, with photos', items: unchanged.filter(hasPhotos) },
+    { title: 'Not entered yet', items: open, asList: true },
+  ].filter((s) => s.items.length > 0)
 
   if (counts.entered === 0) {
     return (
@@ -45,15 +55,24 @@ export function Review() {
         <p className="max-w-[80ch] border-y border-ink py-2 font-semibold">{NOTICE}</p>
       </div>
 
+      <nav aria-label="Sections" className="sticky top-0 z-10 -mx-5 mb-8 flex gap-x-6 overflow-x-auto border-b border-ink bg-paper px-5 sm:-mx-10 sm:px-10">
+        {sections.map((s) => (
+          <a
+            key={s.title}
+            href="#/review"
+            onClick={(e) => {
+              e.preventDefault()
+              document.getElementById(sectionId(s.title))?.scrollIntoView()
+            }}
+            className="flex min-h-11 items-center whitespace-nowrap text-pen underline underline-offset-4"
+          >
+            {s.short ?? s.title} {s.items.length}
+          </a>
+        ))}
+      </nav>
+
       <div className="space-y-12">
-        <Section title="Unsafe" intro="Rated 1 at move-out. Look at these first." items={unsafe} />
-        <Section title="Got worse" items={worse} />
-        <Section title="Same rating, with a move-out note" intro="The rating didn’t change, but the note may describe something new." items={sameWithNote} />
-        <Section title="Can’t be compared" intro="A rating is missing, so no change is claimed and no label is suggested." items={cannot} />
-        <Section title="Got better" intro="A change that needs no label." items={better} />
-        <ShortList title="No change" items={unchanged.filter((i) => !hasPhotos(i))} />
-        <Section title="No change, with photos" items={unchanged.filter(hasPhotos)} />
-        <ShortList title="Not entered yet" items={open} />
+        {sections.map((s) => <Section key={s.title} {...s} />)}
       </div>
 
       <div className="mt-12 border-t-2 border-ink pt-5">
@@ -98,25 +117,21 @@ function Suggestions() {
   )
 }
 
-function Section({ title, intro, items }: { title: string; intro?: string; items: Item[] }) {
-  if (items.length === 0) return null
+/** @property asList only the names, for items that need no attention */
+type SectionProps = { title: string; short?: string; intro?: string; items: Item[]; asList?: boolean }
+
+const sectionId = (title: string) => title.toLowerCase().replace(/[^a-z]+/g, '-')
+
+function Section({ title, intro, items, asList }: SectionProps) {
   return (
-    <section>
+    <section id={sectionId(title)} className="scroll-mt-16">
       <h2 className="font-serif text-[1.5rem] font-semibold">{title} <span className="font-normal text-soft">({items.length})</span></h2>
       {intro && <p className="text-soft">{intro}</p>}
-      <div className="mt-3 border-t-2 border-ink">
-        {items.map((item) => <Record key={item.id} item={item} />)}
-      </div>
-    </section>
-  )
-}
-
-function ShortList({ title, items }: { title: string; items: Item[] }) {
-  if (items.length === 0) return null
-  return (
-    <section>
-      <h2 className="font-serif text-[1.5rem] font-semibold">{title} <span className="font-normal text-soft">({items.length})</span></h2>
-      <p className="mt-2">{items.map((i) => `${i.room}, ${i.name}`).join('; ')}</p>
+      {asList ? <p className="mt-2">{items.map((i) => `${i.room}, ${i.name}`).join('; ')}</p> : (
+        <div className="mt-3 border-t-2 border-ink">
+          {items.map((item) => <Record key={item.id} item={item} />)}
+        </div>
+      )}
     </section>
   )
 }
@@ -139,13 +154,13 @@ function Record({ item }: { item: Item }) {
           {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 py-0.5 font-sans text-base font-semibold text-alarm">Unsafe</span>}
         </h3>
         <p className="text-soft">
-          {item.room}, item {item.number}. Age at move-in: <Age item={item} />
+          {item.room}, item {item.number}. Age at move-in: <Age item={item} />{!hasPhotos(item) && '. No photos'}
         </p>
       </header>
-      <Side title="Move-in" note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" size="h-32" />}>
+      <Side title="Move-in" note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" />}>
         <RatingText rating={item.inRating} missing="No rating" />
       </Side>
-      <Side title="Move-out" note={<NoteText text={item.outNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_OUT" size="h-32" />}>
+      <Side title="Move-out" note={<NoteText text={item.outNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_OUT" />}>
         <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
       </Side>
       {split && <SplitReadings item={item} />}

@@ -1,29 +1,45 @@
 import { useRef } from 'react'
 import { api, photoUrl } from '../api'
-import { useAction, useInspection } from '../state'
-import type { Item, PhotoDate } from '../types'
+import { hasPhotos, useAction, useInspection } from '../state'
+import type { Item, Photo, PhotoDate } from '../types'
 import { photoDate } from '../words'
 import { Button, ErrorNotice } from './basics'
 
 const WHEN = { MOVE_IN: 'move-in', MOVE_OUT: 'move-out' }
+const photosOf = (item: Item, date: PhotoDate) => (date === 'MOVE_IN' ? item.inPhotos : item.outPhotos)
 
-export function PhotoRow({ item, date, size = 'h-20' }: { item: Item; date: PhotoDate; size?: string }) {
+/**
+ * A photo that opens in its own tab. It is a button and not a link, because a link in a printed report would
+ * point to this computer.
+ */
+function OnePhoto({ photo, name, className }: { photo: Photo; name: string; className: string }) {
+  return (
+    <button type="button" title="Enlarge" onClick={() => window.open(photoUrl(photo.id), '_blank', 'noreferrer')} className="block max-w-full">
+      <img src={photoUrl(photo.id)} width={photo.width} height={photo.height} alt={name} className={`${className} border border-rule`} />
+    </button>
+  )
+}
+
+const LARGE = 'h-auto w-[480px] max-w-full'
+const SMALL = 'h-20 w-auto object-contain'
+
+/** The photos of one date, each as wide as its column. Says nothing for an item with no photos at all. */
+export function PhotoRow({ item, date }: { item: Item; date: PhotoDate }) {
   const { view } = useInspection()
-  const photos = date === 'MOVE_IN' ? item.inPhotos : item.outPhotos
-  if (photos.length === 0) return <p className="text-soft">No {WHEN[date]} photo</p>
+  const photos = photosOf(item, date)
+  if (!hasPhotos(item)) return null
+  if (photos.length === 0) {
+    return (
+      <p className="text-soft">
+        {date === 'MOVE_IN' ? 'No move-in photo, so the photo can’t show whether this is new.' : 'No move-out photo'}
+      </p>
+    )
+  }
   return (
     <figure>
-      <div className="flex flex-wrap gap-2">
+      <div className="space-y-2">
         {photos.map((photo, i) => (
-          <a key={photo.id} href={photoUrl(photo.id)} target="_blank" rel="noreferrer" className="block">
-            <img
-              src={photoUrl(photo.id)}
-              width={photo.width}
-              height={photo.height}
-              alt={`${item.name}, ${WHEN[date]} photo ${i + 1}`}
-              className={`${size} w-auto max-w-full border border-rule object-contain`}
-            />
-          </a>
+          <OnePhoto key={photo.id} photo={photo} name={`${item.name}, ${WHEN[date]} photo ${i + 1}`} className={LARGE} />
         ))}
       </div>
       <figcaption className="mt-1 text-[0.92rem] text-soft">{photoDate(view, date)}</figcaption>
@@ -31,11 +47,11 @@ export function PhotoRow({ item, date, size = 'h-20' }: { item: Item; date: Phot
   )
 }
 
-/** Thumbnails with add and remove. Used wherever photos can still change. */
-export function PhotoEditor({ item, date, locked, size }: { item: Item; date: PhotoDate; locked: boolean; size?: string }) {
+/** Photos with add and remove. Used wherever photos can still change. */
+export function PhotoEditor({ item, date, locked, large = false }: { item: Item; date: PhotoDate; locked: boolean; large?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const { run, busy, error } = useAction()
-  const photos = date === 'MOVE_IN' ? item.inPhotos : item.outPhotos
+  const photos = photosOf(item, date)
 
   async function add(files: FileList | null) {
     for (const file of Array.from(files ?? [])) {
@@ -47,18 +63,10 @@ export function PhotoEditor({ item, date, locked, size }: { item: Item; date: Ph
   return (
     <div className="space-y-2">
       {photos.length > 0 && (
-        <ul className="flex flex-wrap gap-3">
+        <ul className={large ? 'space-y-3' : 'flex flex-wrap gap-3'}>
           {photos.map((photo, i) => (
             <li key={photo.id}>
-              <a href={photoUrl(photo.id)} target="_blank" rel="noreferrer" className="block">
-                <img
-                  src={photoUrl(photo.id)}
-                  width={photo.width}
-                  height={photo.height}
-                  alt={`${item.name}, ${WHEN[date]} photo ${i + 1}`}
-                  className={`${size ?? 'h-20'} w-auto border border-rule object-contain`}
-                />
-              </a>
+              <OnePhoto photo={photo} name={`${item.name}, ${WHEN[date]} photo ${i + 1}`} className={large ? LARGE : SMALL} />
               {!locked && (
                 <Button
                   kind="quiet"
@@ -91,7 +99,6 @@ export function PhotoEditor({ item, date, locked, size }: { item: Item; date: Ph
           </Button>
         </>
       )}
-      {locked && photos.length === 0 && <p className="text-soft">No {WHEN[date]} photo</p>}
       <ErrorNotice error={error} />
     </div>
   )

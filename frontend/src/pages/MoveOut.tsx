@@ -4,7 +4,7 @@ import { AddItem } from '../parts/AddItem'
 import { Button, Notice, RatingText } from '../parts/basics'
 import { NoteText } from '../parts/NoteText'
 import { PhotoEditor, PhotoRow } from '../parts/Photos'
-import { useInspection } from '../state'
+import { hasPhotos, useInspection } from '../state'
 import type { Item } from '../types'
 import { count, RATING_WORDS, time } from '../words'
 
@@ -16,6 +16,10 @@ export function MoveOut({ room }: { room?: string }) {
   const found = view.rooms.findIndex((r) => r.name === room)
   const index = found >= 0 ? found : Math.max(0, view.rooms.findIndex((r) => !r.items.every(done)))
   const current = view.rooms[index]
+  // The address always names the room. Otherwise finishing a room would make the next one the first open room.
+  useEffect(() => {
+    if (found < 0) window.location.replace(`#/move-out/${encodeURIComponent(current.name)}`)
+  }, [found, current.name])
   const next = view.rooms[index + 1]
   const previous = view.rooms[index - 1]
   const locked = view.finalizedAt !== null
@@ -128,7 +132,9 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id={id + 'name'} className="font-serif text-[1.3rem] leading-tight font-semibold">{item.name}</h2>
-          <p className="text-[0.95rem] text-soft">Item {item.number}{item.age && `. Age at move-in: ${item.age}`}</p>
+          <p className="text-[0.95rem] text-soft">
+            Item {item.number}{item.age && `. Age at move-in: ${item.age}`}{!hasPhotos(item) && '. No photos'}
+          </p>
         </div>
         <p role="status" className="pt-1 text-right text-[0.92rem] whitespace-nowrap">
           {status === 'saving' || status === 'waiting' ? <span className="text-soft">Saving…</span>
@@ -141,7 +147,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
       <div className="space-y-2 border-l-4 border-rule pl-3">
         <p>At move-in: <RatingText rating={item.inRating} missing="no rating" /></p>
         <NoteText text={item.inNote} empty="No move-in note" />
-        <PhotoRow item={item} date="MOVE_IN" size="h-24" />
+        <PhotoRow item={item} date="MOVE_IN" />
       </div>
 
       <fieldset disabled={locked}>
@@ -201,7 +207,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
         </Notice>
       )}
 
-      <PhotoEditor item={item} date="MOVE_OUT" locked={locked} size="h-28" />
+      <PhotoEditor item={item} date="MOVE_OUT" locked={locked} large />
     </section>
   )
 }

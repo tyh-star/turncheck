@@ -1,10 +1,10 @@
-import { api, PHOTO_SOURCES_URL } from '../api'
+import { api } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, RatingText, Sheet } from '../parts/basics'
 import { NoteText } from '../parts/NoteText'
 import { PhotoRow } from '../parts/Photos'
 import { allItems, hasPhotos, useAction, useInspection } from '../state'
 import type { FinalLabel, Item } from '../types'
-import { count, dateTime, LABEL_WORDS, longDate, NOTICE, whyNotCompared } from '../words'
+import { count, dateTime, LABEL_WORDS, labelCount, longDate, NOTICE, whyNotCompared } from '../words'
 
 /** The labels here come only from decisions. A suggestion that nobody confirmed is never printed. */
 export function Report() {
@@ -35,8 +35,13 @@ export function Report() {
           <h2 className="font-serif text-[1.45rem] font-semibold">Summary</h2>
           <p className="mt-1">
             {view.counts.entered} of {count(view.counts.items, 'item')} entered. {view.counts.worse} got worse, {view.counts.same} stayed
-            the same, {view.counts.better} got better and {view.counts.cannotCompare} can’t be compared.{' '}
-            {withLabel('NORMAL_WEAR')} labelled normal wear, {withLabel('DAMAGE')} damage and {withLabel('MAINTENANCE')} maintenance.
+            the same, {view.counts.better} got better and {view.counts.cannotCompare} can’t be compared.
+          </p>
+          <p className="mt-1">
+            {labelCount(items)}
+            {changed.some((i) => i.decision) && (
+              <> Normal wear: {withLabel('NORMAL_WEAR')}. Damage: {withLabel('DAMAGE')}. Maintenance: {withLabel('MAINTENANCE')}.</>
+            )}
           </p>
           {changed.length > 0 && (
             <table className="mt-4 w-full border-collapse text-left">
@@ -71,12 +76,17 @@ export function Report() {
         {unchanged.length > 0 && (
           <section className="border-t-2 border-ink py-6">
             <h2 className="font-serif text-[1.45rem] font-semibold">No change</h2>
-            <ul className="mt-2 space-y-1">
+            <ul className="mt-2 space-y-3">
               {unchanged.filter((i) => !hasPhotos(i)).map((i) => (
-                <li key={i.id}>
-                  <strong>{i.room}, {i.name}.</strong> {i.outRating} on both dates.
-                  {i.outNote && <> Move-out note: <span className="font-serif">{i.outNote}</span>.</>}
-                  {i.decision?.note && <> {i.decision.note}</>}
+                <li key={i.id} className="break-inside-avoid">
+                  <p><strong>{i.room}, {i.name}.</strong> Item {i.number}. {i.outRating} on both dates.{!i.inNote && !i.outNote && ' No notes.'}</p>
+                  {(i.inNote || i.outNote) && (
+                    <div className="grid grid-cols-2 gap-x-8">
+                      <ShortNote date="Move-in" text={i.inNote} />
+                      <ShortNote date="Move-out" text={i.outNote} />
+                    </div>
+                  )}
+                  {i.decision?.note && <p><strong>Manager’s note:</strong> {i.decision.note}</p>}
                 </li>
               ))}
             </ul>
@@ -91,13 +101,22 @@ export function Report() {
         )}
         {items.some((i) => [...i.inPhotos, ...i.outPhotos].some((p) => p.standIn)) && (
           <footer className="border-t-2 border-ink pt-4">
-            Photos: Aaron Gustafson, CC BY-SA 2.0. Stand-ins for the made-up apartment.{' '}
-            <a className="text-pen underline" href={PHOTO_SOURCES_URL} target="_blank" rel="noreferrer">demo/photos/SOURCES.md</a>
+            Photos: <Outside to="https://www.flickr.com/photos/aarongustafson/albums/72157607302292800">Aaron Gustafson</Outside>,{' '}
+            <Outside to="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</Outside>. Item 2 is cropped. Stand-ins for
+            the made-up apartment. Sources: demo/photos/SOURCES.md in the code.
           </footer>
         )}
       </Sheet>
     </>
   )
+}
+
+function Outside({ to, children }: { to: string; children: string }) {
+  return <a className="text-pen underline" href={to} target="_blank" rel="noreferrer">{children}</a>
+}
+
+function ShortNote({ date, text }: { date: string; text: string }) {
+  return <p><span className="text-soft">{date} note:</span> {text ? <span className="font-serif">{text}</span> : 'none'}</p>
 }
 
 function Section({ title, intro, items }: { title: string; intro?: string; items: Item[] }) {
@@ -126,13 +145,13 @@ function Entry({ item }: { item: Item }) {
           : item.outcome === 'CANNOT_COMPARE' ? <p className="font-semibold">Can’t be compared</p>
           : item.outcome === 'SAME' ? <p className="font-semibold">No change</p> : null}
       </div>
-      <p className="text-soft">Item {item.number}. Age at move-in: {item.age || 'not given'}</p>
+      <p className="text-soft">Item {item.number}. Age at move-in: {item.age || 'not given'}{!hasPhotos(item) && '. No photos'}</p>
       {item.outcome === 'CANNOT_COMPARE' && <p>{whyNotCompared(item)}</p>}
       <div className="mt-3 grid grid-cols-2 gap-8">
         <div className="space-y-2">
           <p className="flex justify-between border-b border-rule pb-1"><span className="text-soft">Move-in</span> <RatingText rating={item.inRating} missing="No rating" /></p>
           <NoteText text={item.inNote} />
-          <PhotoRow item={item} date="MOVE_IN" size="h-44" />
+          <PhotoRow item={item} date="MOVE_IN" />
         </div>
         <div className="space-y-2">
           <p className="flex justify-between border-b border-rule pb-1">
@@ -140,7 +159,7 @@ function Entry({ item }: { item: Item }) {
             <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
           </p>
           <NoteText text={item.outNote} />
-          <PhotoRow item={item} date="MOVE_OUT" size="h-44" />
+          <PhotoRow item={item} date="MOVE_OUT" />
         </div>
       </div>
       {decision?.note && <p className="mt-3"><strong>Manager’s note:</strong> {decision.note}</p>}
