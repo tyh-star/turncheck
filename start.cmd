@@ -12,18 +12,26 @@ if not defined JAVA_CMD (
 )
 
 rem "start.cmd rebuild" builds again after a code change.
-if /i "%~1"=="rebuild" (
-  if exist "target\turncheck.jar" del "target\turncheck.jar"
-  shift
+rem Anything else is passed on exactly as it was typed, because cmd splits arguments at an equals sign.
+set "ARGS=%*"
+if /i not "%~1"=="rebuild" goto build
+set "ARGS=%ARGS:~7%"
+if exist "target\turncheck.jar" del "target\turncheck.jar"
+if exist "target\turncheck.jar" (
+  echo TurnCheck is still running. Stop it first, then rebuild.
+  exit /b 1
 )
+
+:build
 if not exist "target\turncheck.jar" (
   echo Building TurnCheck. This takes a minute the first time.
+  where mvn >nul 2>nul || (echo Building needs Maven and Node.js on the PATH. See README.md. & exit /b 1)
   call mvn -q -B -DskipTests package || exit /b 1
 )
 
 if not defined ANTHROPIC_API_KEY echo ANTHROPIC_API_KEY is not set: the app runs, but AI suggestions are unavailable.
 echo TurnCheck: http://localhost:8080
-"%JAVA_CMD%" -jar target\turncheck.jar %1 %2 %3 %4 %5
+"%JAVA_CMD%" -jar target\turncheck.jar %ARGS%
 exit /b %errorlevel%
 
 :try

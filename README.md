@@ -1,0 +1,79 @@
+# TurnCheck
+
+TurnCheck compares an apartment at move-in and at move-out. A property manager walks the rooms with a phone, then finishes the report at a desk. The app finds everything that changed and suggests one label for each problem: normal wear, damage or maintenance. The manager makes every final call.
+
+Suggested labels are not final until a person confirms them. This tool does not decide who pays.
+
+## Start it
+
+You need Java 21 or newer, Maven 3.9 and Node.js 22 or newer.
+
+On Windows, in PowerShell:
+
+```powershell
+.\start.cmd
+```
+
+On macOS or Linux:
+
+```sh
+mvn -DskipTests package && java -jar target/turncheck.jar
+```
+
+Then open http://localhost:8080. The first start builds the app. After a code change, use `.\start.cmd rebuild`.
+
+### AI suggestions
+
+Set the environment variable `ANTHROPIC_API_KEY` to a Claude API key, then start the app from a new terminal. Never put the key in a file in this folder.
+
+Without a key everything else works, and the review page says that suggestions are unavailable. The model is `claude-sonnet-5-6`. Change it in `src/main/resources/application.yml` or with `--turncheck.ai.model=...`.
+
+### Using a real phone
+
+The app has no sign-in, so only the computer it runs on can open it. On a network you trust, this lets a phone on the same network open it too:
+
+```powershell
+.\start.cmd --server.address=0.0.0.0
+```
+
+Open `http://<this computer's address>:8080` on the phone. Anyone on that network can then open the app.
+
+## The four steps
+
+1. **Move-in record.** Choose an Excel workbook with a Move-in tab. The record appears by room, missing ratings are flagged, and photos can be added.
+2. **Move-out entry.** One room at a time on a phone: a rating from 1 to 5, a note, a photo, or "Couldn't check". Each entry is saved as it is made.
+3. **Review.** What changed, unsafe items first, with both ratings, notes and photos. The words a suggestion relies on are highlighted in the original note.
+4. **Report.** Ready to print, with photos from both dates. It holds only labels a person chose and can't be finalized while an item is waiting for a decision.
+
+## Who decides what
+
+| Question | Decided by |
+| --- | --- |
+| Did the rating go down, go up or stay the same? | Code. A missing rating means the item can't be compared. |
+| Which label might fit an item that got worse? | AI suggests, a person decides. |
+| Same rating and a new note: is there something new? | AI suggests, a person decides. |
+| What goes in the report? | A person. |
+
+Every AI answer is checked on the server before anyone sees it:
+
+- The label is one of the allowed values.
+- Every quoted phrase appears word for word in that item's own notes or age, and at least one comes from the move-out note.
+- The reason has no number that is missing from the record, and nothing about cost, who pays or legal responsibility.
+
+An answer that fails is sent back once. If the second answer fails too, the item shows "No suggestion: needs your judgment". Every rejected answer stays in the AI check log with the reason.
+
+## Data
+
+The record and the photos stay in `./data` on this computer. Photos are re-encoded when they are added, which removes their metadata, including location. For each AI suggestion, the item's room, name, age, ratings and notes are sent to the Claude API. Photos are not sent.
+
+## Tests
+
+```sh
+mvn test
+```
+
+The tests don't call the Claude API.
+
+## Built with
+
+Java 21, Spring Boot, Apache POI, H2, the Anthropic Java SDK, React, TypeScript, Vite and Tailwind CSS.
