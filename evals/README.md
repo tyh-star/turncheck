@@ -31,23 +31,10 @@ The `predictions_ai.json` in this folder holds two runs, because the scorer read
 
 ## 2. Score them
 
-The scorer writes `results.json` in this folder. The Evaluation page reads it each time it is opened:
-
-```json
-{
-  "run_date": "date and time of the run",
-  "model": "model id",
-  "groups": [
-    {
-      "group": "name of the group",
-      "cases": 0,
-      "ai": { "correct": 0, "wrong": 0, "sent_to_person": 0 },
-      "keyword_rules": { "correct": 0, "wrong": 0, "sent_to_person": 0 }
-    }
-  ],
-  "sent_to_person": [{ "id": "any fields" }],
-  "disagreements": [{ "id": "any fields" }]
-}
+```powershell
+node evals/score.mjs
 ```
 
-The count names are free: the page shows a column for each one. For the two lists, the page shows every field of every case.
+The scorer needs no network. It reads `cases.csv`, `official.csv`, `case-groups.csv`, `labels.csv`, `keyword-rules.json` and `predictions_ai.json` from this folder. It writes `results.json` and `results.md`.
+
+The Evaluation page reads `results.json` exactly as the scorer wrote it, each time the page is opened. All its numbers come from that file.

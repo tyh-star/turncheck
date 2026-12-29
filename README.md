@@ -71,9 +71,30 @@ Every AI answer is checked on the server before anyone sees it:
 
 An answer that fails is sent back once. If the new answer fails too, that reading has no result. Every rejected answer stays in the AI check log with the reason.
 
-## Evaluation
+## Results
 
-`.\start.cmd evaluate path\to\cases.csv` runs your own cases through the same service, prompts and checks as the app. The Evaluation page shows the scored results. The file formats are in [evals/README.md](evals/README.md).
+An AI assistant (Codex) wrote 30 new cases. One person labelled them before the AI had answered any of them. The prompt and checks were then frozen, and the AI answered the cases in a single run.
+
+| 30 new cases | Cases | AI matched the person | Keyword rules matched the person |
+|---|---|---|---|
+| Rating went down, ordinary | 10 | 10 | 7 |
+| Rating went down, hard | 12 | 9 | 4 |
+| Same rating: is there a new problem? | 8 | 7 | 4 |
+| Total | 30 | 26 | 15 |
+
+The AI disagreed with the person on 3 cases (C03, C24 and C27). It sent 1 case to a person (C01): both readings found the new problem but gave it different labels.
+
+When the rating stayed the same, the AI found 3 of 4 new problems and raised no false alarms. The keyword rules always answer "no change" there, so they found none.
+
+On the 20 official items the AI was no better than the keyword rules. Both matched the person on 17. We used these items while building the tool, so they are not a blind test.
+
+The checks rejected 2 readings. On item 17 the AI quoted "5 (excellent)", which is not in the notes. On item 8 our own number check was wrong and rejected a correct answer. We fixed it before the new cases were run.
+
+Limits: the cases are made up, only one person labelled them, and 30 is a small number. The same assistant wrote the keyword rules and the cases, which could bias the comparison.
+
+### Run your own cases
+
+`.\start.cmd evaluate path\to\cases.csv` sends your own cases through the same service, prompts and checks as the app. The Evaluation page shows the scored results. The file formats are in [evals/README.md](evals/README.md).
 
 ## Data
 

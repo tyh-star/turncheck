@@ -226,8 +226,10 @@ class InspectionApiTest {
         assertEquals("first", send(200, get("/api/evaluation")).get("results").get("model").asString());
         Files.writeString(file, "{\"model\":\"second\"}");
         assertEquals("second", send(200, get("/api/evaluation")).get("results").get("model").asString());
-        Files.writeString(file, "{");
-        send(409, get("/api/evaluation"));
+        for (String unreadable : List.of("{", "", "null", "[]")) {
+            Files.writeString(file, unreadable);
+            send(409, get("/api/evaluation"));
+        }
         Files.delete(file);
     }
 

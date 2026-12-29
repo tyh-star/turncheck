@@ -32,9 +32,13 @@ class EvaluationController {
             return new Evaluation(null);
         }
         try {
-            return new Evaluation(JSON.readTree(file.toFile()));
+            JsonNode results = JSON.readTree(file.toFile());
+            if (!results.isObject()) {
+                throw ProblemException.conflict("evals/results.json can't be read: it doesn't hold a JSON object.");
+            }
+            return new Evaluation(results);
         } catch (JacksonException e) {
-            throw ProblemException.conflict("evals/results.json can't be read as JSON.");
+            throw ProblemException.conflict("evals/results.json can't be read: it isn't valid JSON.");
         }
     }
 }
