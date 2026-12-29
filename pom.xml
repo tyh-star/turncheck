@@ -19,8 +19,9 @@
 
   <properties>
     <java.version>21</java.version>
-    <!-- H2 2.5.252, the version Spring Boot picks, loses the latest saves after a forced stop. See ForcedStopTest. -->
-    <h2.version>2.3.232</h2.version>
+    <!-- H2 2.5.252, the version Spring Boot picks, loses the latest saves after a forced stop.
+         2.3.232 cannot open every file that 2.5.252 wrote, so do not go back to it. See ForcedStopTest. -->
+    <h2.version>2.6.260</h2.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <anthropic.version>3.27.0</anthropic.version>
     <poi.version>6.0.1</poi.version>
