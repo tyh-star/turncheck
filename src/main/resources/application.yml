@@ -8,7 +8,8 @@ spring:
   application:
     name: turncheck
   datasource:
-    url: jdbc:h2:file:${turncheck.data-dir}/turncheck
+    # WRITE_DELAY=0 puts every save on disk at once. H2 otherwise waits, and a sudden stop loses the last entries.
+    url: jdbc:h2:file:${turncheck.data-dir}/turncheck;WRITE_DELAY=0
     username: sa
     password: ""
   sql:
