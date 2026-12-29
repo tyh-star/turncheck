@@ -22,7 +22,7 @@ public final class SuggestionChecks {
 
     private static final Pattern DIGITS = Pattern.compile("\\d+(?:[.,]\\d+)*");
     private static final Pattern WORD = Pattern.compile("\\p{L}+");
-    private static final Pattern RATING_TALK = Pattern.compile("\\b(?:rating|ratings|rated)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern RATING_TALK = Pattern.compile("\\b(?:rating|ratings|rated|score|scores|scored)\\b", Pattern.CASE_INSENSITIVE);
     /** "One" is left out: in English it is mostly a pronoun or an article, not a count. */
     private static final Map<String, Integer> NUMBER_WORDS = Map.ofEntries(
             Map.entry("zero", 0), Map.entry("two", 2), Map.entry("three", 3), Map.entry("four", 4),
@@ -105,8 +105,8 @@ public final class SuggestionChecks {
             failures.add(new Failure("reason", "The reason is empty."));
             return;
         }
-        Set<BigDecimal> known = numbersIn(String.join(" | ", facts.item(), facts.ageAtMoveIn(), facts.moveInNote(),
-                facts.moveOutNote()));
+        Set<BigDecimal> known = numbersIn(String.join(" | ", facts.room(), facts.item(), facts.ageAtMoveIn(),
+                facts.moveInNote(), facts.moveOutNote()));
         if (RATING_TALK.matcher(reason).find()) {
             // A rating is only a source for a sentence about ratings. Otherwise "four dents" would pass
             // for an item that was merely rated 4.

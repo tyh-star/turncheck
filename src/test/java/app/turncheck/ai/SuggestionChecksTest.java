@@ -109,6 +109,8 @@ class SuggestionChecksTest {
             "The shelf leans 5 cm and 3 brackets are bent.",
             "All three brackets are bent on a 7-year-old shelf.",
             "The rating fell from 4 to 2.",
+            "The score fell from 4 to 2.",
+            "It scored 4 on arrival.",
             "One bracket or more gave way."})
     void allowsNumbersFromTheRecordAsDigitsOrWords(String reason) {
         assertEquals(List.of(), failedShelf("damage", reason, "brackets bent"));
@@ -151,5 +153,14 @@ class SuggestionChecksTest {
         List<String> failures = failedShelf("broken", "The tenant must pay 300 dollars.", "smashed");
         assertTrue(failures.containsAll(List.of("label", "quote", "number", "responsibility")));
         assertFalse(failures.isEmpty());
+    }
+
+    @Test
+    void aNumberInTheRoomNameIsPartOfTheRecord() {
+        ItemFacts lamp = new ItemFacts("Studio 9", "Lamp", "", 4, "", 2, "Cord cut");
+        assertEquals(List.of(), failed(Job.LABEL_WORSE_ITEM, lamp,
+                new ModelAnswer("damage", null, "The lamp in Studio 9 has a cut cord.", List.of("Cord cut"))));
+        assertEquals(List.of("number"), failed(Job.LABEL_WORSE_ITEM, lamp,
+                new ModelAnswer("damage", null, "The lamp in Studio 8 has a cut cord.", List.of("Cord cut"))));
     }
 }
