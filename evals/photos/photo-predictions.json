@@ -1,0 +1,481 @@
+[ {
+  "id" : "P01",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3262,
+      "y" : 0.2906,
+      "w" : 0.206,
+      "h" : 0.2772
+    },
+    "seen" : "Curved raised line and faint smudge on white post face",
+    "check" : "Run fingers along the curved line; try wiping the smudge.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.373,
+      "y" : 0.8425,
+      "w" : 0.1739,
+      "h" : 0.1074
+    },
+    "seen" : "Rough, discoloured bottom edge of white post at wood floor",
+    "check" : "Look closely at the bottom edge and touch for looseness.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.6953,
+      "y" : 0.5482,
+      "w" : 0.0352,
+      "h" : 0.055
+    },
+    "seen" : "Small white tag with barcode sticking out by bottom trim",
+    "check" : "Pull gently to see whether it is loose or stuck.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P02",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.5078,
+      "y" : 0.409,
+      "w" : 0.0586,
+      "h" : 0.0941
+    },
+    "seen" : "Brown streak on door just below the knob",
+    "check" : "Wipe it and feel whether the surface is gouged",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.4219,
+      "y" : 0.1001,
+      "w" : 0.1133,
+      "h" : 0.0367
+    },
+    "seen" : "Rough, dark-specked edge along top of knob's round plate",
+    "check" : "Look closely at the edge and try the knob for looseness",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.2676,
+      "y" : 0.4994,
+      "w" : 0.0254,
+      "h" : 0.022
+    },
+    "seen" : "Small chip-like mark on the white door frame trim.",
+    "check" : "Run a fingertip over it to feel for a chip.",
+    "readings" : 1
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P03",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.4688,
+      "y" : 0.0,
+      "w" : 0.0664,
+      "h" : 0.8181
+    },
+    "seen" : "Long dark split running down the white door frame trim.",
+    "check" : "Run a finger along the split; press to test for movement.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.4883,
+      "y" : 0.7814,
+      "w" : 0.1074,
+      "h" : 0.088
+    },
+    "seen" : "Ragged, chipped bottom end of door frame at wood floor.",
+    "check" : "Touch the bottom edge; check for loose pieces or softness.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P04",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.5225,
+      "y" : 0.5031,
+      "w" : 0.0576,
+      "h" : 0.0744
+    },
+    "seen" : "Grey oblong patch on lower door, below between the two panels",
+    "check" : "Touch for residue or missing paint; try wiping it",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.1367,
+      "y" : 0.5934,
+      "w" : 0.0352,
+      "h" : 0.1734
+    },
+    "seen" : "Small pale flecks on lower left of door, one above another",
+    "check" : "Run a finger over them for chips or stuck bits",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.6982,
+      "y" : 0.232,
+      "w" : 0.1436,
+      "h" : 0.1099
+    },
+    "seen" : "Faint dark smudges on door below the right panel",
+    "check" : "Look up close and try wiping with a damp cloth",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P05",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3652,
+      "y" : 0.116,
+      "w" : 0.2188,
+      "h" : 0.2723
+    },
+    "seen" : "Wall plate with dark gaps and raised, uneven bits at centre",
+    "check" : "Check the plate's opening, any connector, and whether it sits firmly",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.459,
+      "y" : 0.3907,
+      "w" : 0.0928,
+      "h" : 0.403
+    },
+    "seen" : "Thin raised lines running from below wall plate to baseboard",
+    "check" : "Touch the lines; see if a cord or loose paint is there",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P06",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.8262,
+      "y" : 0.0366,
+      "w" : 0.0586,
+      "h" : 0.0782
+    },
+    "seen" : "Ragged edge at right end of white ledge above vent",
+    "check" : "Touch the ledge end; look for loose or flaking edges.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P07",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3027,
+      "y" : 0.2503,
+      "w" : 0.4883,
+      "h" : 0.2137
+    },
+    "seen" : "Thin dark crack line along the joint between ceiling and wall",
+    "check" : "Look closely along the line for gaps or loose material",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P08",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3037,
+      "y" : 0.293,
+      "w" : 0.0928,
+      "h" : 0.2052
+    },
+    "seen" : "Orange-brown marks around the slots of both outlet sockets.",
+    "check" : "Look closely at the slots; do not touch or insert anything.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.3398,
+      "y" : 0.1893,
+      "w" : 0.0411,
+      "h" : 0.0305
+    },
+    "seen" : "Brown spot on the wall at the outlet cover's top edge.",
+    "check" : "Look closely above the cover plate for residue or discoloring.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.4395,
+      "y" : 0.4518,
+      "w" : 0.3027,
+      "h" : 0.3785
+    },
+    "seen" : "Faint brownish streaks on the wall above the baseboard.",
+    "check" : "Look at the wall from close up; see if marks wipe off.",
+    "readings" : 1
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P09",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.4053,
+      "y" : 0.4493,
+      "w" : 0.0976,
+      "h" : 0.0953
+    },
+    "seen" : "Gap with exposed rough material at wall base, above wood strip.",
+    "check" : "Feel the opening and check whether a trim piece belongs there.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.4805,
+      "y" : 0.3565,
+      "w" : 0.1054,
+      "h" : 0.2149
+    },
+    "seen" : "Short white trim pieces at corner, with uneven ends and gaps.",
+    "check" : "Press the pieces to see if they are firmly attached.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P10",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3203,
+      "y" : 0.6288,
+      "w" : 0.0625,
+      "h" : 0.0428
+    },
+    "seen" : "Small grey marks on left door, below the slats",
+    "check" : "Wipe the spot and feel whether the surface is smooth",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.5645,
+      "y" : 0.8303,
+      "w" : 0.0429,
+      "h" : 0.0244
+    },
+    "seen" : "Irregular spot at bottom edge of right door, near gap",
+    "check" : "Feel the bottom edge for chips or loose material",
+    "readings" : 1
+  }, {
+    "box" : {
+      "x" : 0.4707,
+      "y" : 0.6203,
+      "w" : 0.0254,
+      "h" : 0.039
+    },
+    "seen" : "Thin dark mark on left door, beside the dark gap",
+    "check" : "Look closely and wipe to see if it comes off",
+    "readings" : 1
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P11",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.374,
+      "y" : 0.116,
+      "w" : 0.041,
+      "h" : 0.7021
+    },
+    "seen" : "Dark narrow gap along the left edge of the middle door.",
+    "check" : "Open and close the middle door; see whether it sits flush.",
+    "readings" : 1
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P12",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.4668,
+      "y" : 0.1465,
+      "w" : 0.0703,
+      "h" : 0.2809
+    },
+    "seen" : "Split, lifting strip along wall beside the tiled column",
+    "check" : "Press the strip; see if it is loose or open behind",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.9063,
+      "y" : 0.8791,
+      "w" : 0.0732,
+      "h" : 0.0757
+    },
+    "seen" : "Dark gap and ragged material at baseboard end, bottom right",
+    "check" : "Look closely and touch for loose pieces or softness",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.2979,
+      "y" : 0.1893,
+      "w" : 0.039,
+      "h" : 0.0622
+    },
+    "seen" : "Dark spot where tub rim corner meets the wall tile",
+    "check" : "Check the seal here for gaps or dark buildup",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P13",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3857,
+      "y" : 0.5495,
+      "w" : 0.1026,
+      "h" : 0.0732
+    },
+    "seen" : "Brownish gouge across the corner edge of the trim, mid-height",
+    "check" : "Run a finger over it to feel depth and loose paint.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.3887,
+      "y" : 0.315,
+      "w" : 0.0801,
+      "h" : 0.0977
+    },
+    "seen" : "Curved indent and small dark chips on trim edge, above gouge",
+    "check" : "Feel for a dent or lifted paint at this spot.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P14",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3574,
+      "y" : 0.0,
+      "w" : 0.0762,
+      "h" : 0.7692
+    },
+    "seen" : "Rippled, raised surface along the wall corner, upper to middle part",
+    "check" : "Run fingers along the corner; feel for loose or lifting surface.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P15",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.4932,
+      "y" : 0.6716,
+      "w" : 0.0849,
+      "h" : 0.0463
+    },
+    "seen" : "Grey irregular patch on white lower trim near floor, centre.",
+    "check" : "Touch the patch; see if it wipes off or feels recessed.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.2637,
+      "y" : 0.4274,
+      "w" : 0.2539,
+      "h" : 0.1159
+    },
+    "seen" : "Two small dark marks on wall above the trim.",
+    "check" : "Look closely and try wiping each mark gently.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P16",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.4443,
+      "y" : 0.5372,
+      "w" : 0.337,
+      "h" : 0.0611
+    },
+    "seen" : "Ragged gap and loose slivers under bottom trim, above floor tile",
+    "check" : "Press the trim and floor edge; see if pieces lift.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.8252,
+      "y" : 0.3236,
+      "w" : 0.1172,
+      "h" : 0.0976
+    },
+    "seen" : "Dark patch in upper right corner under cabinet front",
+    "check" : "Touch the corner for dampness or residue; try wiping it.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.1123,
+      "y" : 0.3761,
+      "w" : 0.0264,
+      "h" : 0.1587
+    },
+    "seen" : "Narrow dark vertical slot in panel below left cabinet door",
+    "check" : "Look into the slot and check whether the panel moves.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P17",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3955,
+      "y" : 0.464,
+      "w" : 0.0391,
+      "h" : 0.116
+    },
+    "seen" : "Small thin lines on the door's left edge, about mid-height.",
+    "check" : "Run a finger along the edge for chips or scratches.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+}, {
+  "id" : "P18",
+  "status" : "ok",
+  "findings" : [ {
+    "box" : {
+      "x" : 0.3242,
+      "y" : 0.6105,
+      "w" : 0.0938,
+      "h" : 0.21
+    },
+    "seen" : "Uneven, broken white trim pieces at the column's lower left corner.",
+    "check" : "Press the trim pieces; see if they are loose or gapped.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.3672,
+      "y" : 0.4212,
+      "w" : 0.0508,
+      "h" : 0.2504
+    },
+    "seen" : "Ragged, chipped edge along the column's left corner, mid to low.",
+    "check" : "Run a finger along the corner for loose or missing material.",
+    "readings" : 2
+  }, {
+    "box" : {
+      "x" : 0.5879,
+      "y" : 0.3663,
+      "w" : 0.0312,
+      "h" : 0.1221
+    },
+    "seen" : "Rough dark crack on the column's right edge at mid height.",
+    "check" : "Touch the edge for a split, gap or lifting material.",
+    "readings" : 2
+  } ],
+  "rejected_attempts" : [ ]
+} ]

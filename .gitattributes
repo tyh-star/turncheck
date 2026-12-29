@@ -11,3 +11,4 @@ evals/score.mjs -text
 evals/results.json -text
 evals/results.md -text
 demo/photos/* -text
+evals/photos/* -text
