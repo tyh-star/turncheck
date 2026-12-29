@@ -1,8 +1,8 @@
-import { api } from '../api'
+import { api, PHOTO_SOURCES_URL } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, RatingText, Sheet } from '../parts/basics'
 import { NoteText } from '../parts/NoteText'
 import { PhotoRow } from '../parts/Photos'
-import { allItems, useAction, useInspection } from '../state'
+import { allItems, hasPhotos, useAction, useInspection } from '../state'
 import type { FinalLabel, Item } from '../types'
 import { count, dateTime, LABEL_WORDS, longDate, NOTICE, whyNotCompared } from '../words'
 
@@ -72,7 +72,7 @@ export function Report() {
           <section className="border-t-2 border-ink py-6">
             <h2 className="font-serif text-[1.45rem] font-semibold">No change</h2>
             <ul className="mt-2 space-y-1">
-              {unchanged.map((i) => (
+              {unchanged.filter((i) => !hasPhotos(i)).map((i) => (
                 <li key={i.id}>
                   <strong>{i.room}, {i.name}.</strong> {i.outRating} on both dates.
                   {i.outNote && <> Move-out note: <span className="font-serif">{i.outNote}</span>.</>}
@@ -80,6 +80,7 @@ export function Report() {
                 </li>
               ))}
             </ul>
+            {unchanged.filter(hasPhotos).map((i) => <Entry key={i.id} item={i} />)}
           </section>
         )}
         {open.length > 0 && (
@@ -87,6 +88,12 @@ export function Report() {
             <h2 className="font-serif text-[1.45rem] font-semibold">Not entered yet</h2>
             <p className="mt-2">{open.map((i) => `${i.room}, ${i.name}`).join('; ')}</p>
           </section>
+        )}
+        {items.some((i) => [...i.inPhotos, ...i.outPhotos].some((p) => p.standIn)) && (
+          <footer className="border-t-2 border-ink pt-4">
+            Photos: Aaron Gustafson, CC BY-SA 2.0. Stand-ins for the made-up apartment.{' '}
+            <a className="text-pen underline" href={PHOTO_SOURCES_URL} target="_blank" rel="noreferrer">demo/photos/SOURCES.md</a>
+          </footer>
         )}
       </Sheet>
     </>
@@ -114,9 +121,10 @@ function Entry({ item }: { item: Item }) {
           {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 font-sans text-base font-semibold text-alarm">Unsafe</span>}
         </h3>
         {item.needsDecision
-          ? decision ? <p className="flex items-center gap-2">{item.outcome === 'SAME' && 'Same rating, new issue'} <LabelTag label={decision.finalLabel} by="person" /></p>
+          ? decision ? <p className="flex items-center gap-2">{item.outcome === 'SAME' && decision.finalLabel !== 'NO_NEW_ISSUE' && 'Same rating, new issue'} <LabelTag label={decision.finalLabel} by="person" /></p>
             : <p className="font-semibold">Label not decided</p>
-          : item.outcome === 'CANNOT_COMPARE' ? <p className="font-semibold">Can’t be compared</p> : null}
+          : item.outcome === 'CANNOT_COMPARE' ? <p className="font-semibold">Can’t be compared</p>
+          : item.outcome === 'SAME' ? <p className="font-semibold">No change</p> : null}
       </div>
       <p className="text-soft">Item {item.number}. Age at move-in: {item.age || 'not given'}</p>
       {item.outcome === 'CANNOT_COMPARE' && <p>{whyNotCompared(item)}</p>}

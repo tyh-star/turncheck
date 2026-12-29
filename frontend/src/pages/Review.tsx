@@ -3,7 +3,7 @@ import { api } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
 import { hasQuote, Highlighted, NoteText } from '../parts/NoteText'
 import { PhotoRow } from '../parts/Photos'
-import { allItems, useAction, useInspection } from '../state'
+import { allItems, hasPhotos, useAction, useInspection } from '../state'
 import type { FinalLabel, Item, Label, Reading } from '../types'
 import { count, dateTime, LABEL_MEANINGS, LABEL_WORDS, NOTICE, whyNotCompared } from '../words'
 
@@ -51,7 +51,8 @@ export function Review() {
         <Section title="Same rating, with a move-out note" intro="The rating didn’t change, but the note may describe something new." items={sameWithNote} />
         <Section title="Can’t be compared" intro="A rating is missing, so no change is claimed and no label is suggested." items={cannot} />
         <Section title="Got better" intro="A change that needs no label." items={better} />
-        <ShortList title="No change" items={unchanged} />
+        <ShortList title="No change" items={unchanged.filter((i) => !hasPhotos(i))} />
+        <Section title="No change, with photos" items={unchanged.filter(hasPhotos)} />
         <ShortList title="Not entered yet" items={open} />
       </div>
 

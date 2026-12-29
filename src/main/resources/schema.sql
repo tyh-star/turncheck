@@ -30,8 +30,10 @@ create table if not exists photo (
     phase      varchar(10) not null,
     width      int         not null,
     height     int         not null,
+    stand_in   boolean     not null default false,
     created_at timestamp with time zone not null
 );
+alter table photo add column if not exists stand_in boolean default false not null;
 
 -- One row per finished AI step: what the two readings add up to. Older rows are kept with active = false.
 create table if not exists suggestion (

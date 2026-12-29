@@ -68,3 +68,4 @@ export const api = {
 }
 
 export const photoUrl = (id: string) => `/api/photos/${id}`
+export const PHOTO_SOURCES_URL = '/api/photo-sources'

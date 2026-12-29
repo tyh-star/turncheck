@@ -1,4 +1,4 @@
-import type { FinalLabel, Item } from './types'
+import type { FinalLabel, Inspection, Item, PhotoDate } from './types'
 
 export const RATING_WORDS: Record<number, string> = {
   5: 'Excellent',
@@ -28,6 +28,12 @@ export function longDate(value: string | null): string {
   if (!value) return 'Date not given'
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, month - 1, day).toLocaleDateString('en-US', { dateStyle: 'long' })
+}
+
+/** For example "Move-in, September 1, 2024". */
+export function photoDate(view: Inspection, date: PhotoDate): string {
+  const [name, day] = date === 'MOVE_IN' ? ['Move-in', view.moveInDate] : ['Move-out', view.moveOutDate]
+  return day ? `${name}, ${longDate(day)}` : name
 }
 
 export function dateTime(value: string): string {

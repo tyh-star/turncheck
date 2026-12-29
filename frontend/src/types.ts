@@ -10,6 +10,8 @@ export interface Photo {
   id: string
   width: number
   height: number
+  /** One of the demo photos, which show another apartment. */
+  standIn: boolean
 }
 
 export interface Suggestion {

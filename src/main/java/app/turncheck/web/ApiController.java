@@ -4,6 +4,7 @@ import app.turncheck.inspection.FinalLabel;
 import app.turncheck.inspection.InspectionService;
 import app.turncheck.inspection.InspectionView;
 import app.turncheck.inspection.InspectionView.LoggedAttempt;
+import app.turncheck.inspection.StandInPhotos;
 import app.turncheck.inspection.SuggestionRunner;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -43,10 +44,12 @@ class ApiController {
 
     private final InspectionService inspection;
     private final SuggestionRunner runner;
+    private final StandInPhotos standIns;
 
-    ApiController(InspectionService inspection, SuggestionRunner runner) {
+    ApiController(InspectionService inspection, SuggestionRunner runner, StandInPhotos standIns) {
         this.inspection = inspection;
         this.runner = runner;
+        this.standIns = standIns;
     }
 
     @GetMapping("/inspection")
@@ -83,6 +86,12 @@ class ApiController {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate().immutable())
                 .body(inspection.photo(id));
+    }
+
+    /** Plain text, so a browser shows the file instead of downloading it. */
+    @GetMapping(value = "/photo-sources", produces = "text/plain;charset=UTF-8")
+    String photoSources() {
+        return standIns.sources();
     }
 
     @DeleteMapping("/photos/{id}")

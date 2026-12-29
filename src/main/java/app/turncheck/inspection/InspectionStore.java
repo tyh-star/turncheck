@@ -107,16 +107,17 @@ class InspectionStore {
 
     // ---- photos ----
 
-    void insertPhoto(long itemId, Phase phase, PhotoStore.Stored photo) {
-        db.sql("insert into photo (id, item_id, phase, width, height, created_at) values (?, ?, ?, ?, ?, ?)")
-                .params(photo.id(), itemId, phase.name(), photo.width(), photo.height(), OffsetDateTime.now()).update();
+    void insertPhoto(long itemId, Phase phase, PhotoStore.Stored photo, boolean standIn) {
+        db.sql("insert into photo (id, item_id, phase, width, height, stand_in, created_at) values (?, ?, ?, ?, ?, ?, ?)")
+                .params(photo.id(), itemId, phase.name(), photo.width(), photo.height(), standIn, OffsetDateTime.now())
+                .update();
     }
 
     Map<Long, List<Photo>> photos(Phase phase) {
         Map<Long, List<Photo>> byItem = new HashMap<>();
         db.sql("select * from photo where phase = ? order by created_at").param(phase.name()).query(rs -> {
             byItem.computeIfAbsent(rs.getLong("item_id"), k -> new ArrayList<>())
-                    .add(new Photo(rs.getString("id"), rs.getInt("width"), rs.getInt("height")));
+                    .add(new Photo(rs.getString("id"), rs.getInt("width"), rs.getInt("height"), rs.getBoolean("stand_in")));
         });
         return byItem;
     }

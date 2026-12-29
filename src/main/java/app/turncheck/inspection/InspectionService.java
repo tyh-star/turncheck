@@ -34,16 +34,18 @@ public class InspectionService {
 
     private final InspectionStore store;
     private final PhotoStore photos;
+    private final StandInPhotos standIns;
     private final MoveInImporter importer;
     private final SuggestionService suggestions;
     private final SuggestionProgress progress;
     private final TransactionTemplate transaction;
     private final Object lock = new Object();
 
-    InspectionService(InspectionStore store, PhotoStore photos, MoveInImporter importer,
+    InspectionService(InspectionStore store, PhotoStore photos, StandInPhotos standIns, MoveInImporter importer,
                       SuggestionService suggestions, SuggestionProgress progress, TransactionTemplate transaction) {
         this.store = store;
         this.photos = photos;
+        this.standIns = standIns;
         this.importer = importer;
         this.suggestions = suggestions;
         this.progress = progress;
@@ -94,7 +96,7 @@ public class InspectionService {
             return change(() -> {
                 requireOpen();
                 requireItem(itemId);
-                store.insertPhoto(itemId, moveIn ? Phase.MOVE_IN : Phase.MOVE_OUT, stored);
+                store.insertPhoto(itemId, moveIn ? Phase.MOVE_IN : Phase.MOVE_OUT, stored, standIns.contains(upload));
                 return null;
             }, x -> { });
         } catch (RuntimeException e) {

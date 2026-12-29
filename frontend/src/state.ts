@@ -54,3 +54,4 @@ export function useRoute(): string[] {
 }
 
 export const allItems = (view: Inspection): Item[] => view.rooms.flatMap((room) => room.items)
+export const hasPhotos = (item: Item): boolean => item.inPhotos.length + item.outPhotos.length > 0

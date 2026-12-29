@@ -1,28 +1,33 @@
 import { useRef } from 'react'
 import { api, photoUrl } from '../api'
-import { useAction } from '../state'
+import { useAction, useInspection } from '../state'
 import type { Item, PhotoDate } from '../types'
+import { photoDate } from '../words'
 import { Button, ErrorNotice } from './basics'
 
 const WHEN = { MOVE_IN: 'move-in', MOVE_OUT: 'move-out' }
 
 export function PhotoRow({ item, date, size = 'h-20' }: { item: Item; date: PhotoDate; size?: string }) {
+  const { view } = useInspection()
   const photos = date === 'MOVE_IN' ? item.inPhotos : item.outPhotos
   if (photos.length === 0) return <p className="text-soft">No {WHEN[date]} photo</p>
   return (
-    <div className="flex flex-wrap gap-2">
-      {photos.map((photo, i) => (
-        <a key={photo.id} href={photoUrl(photo.id)} target="_blank" rel="noreferrer" className="block">
-          <img
-            src={photoUrl(photo.id)}
-            width={photo.width}
-            height={photo.height}
-            alt={`${item.name}, ${WHEN[date]} photo ${i + 1}`}
-            className={`${size} w-auto max-w-full border border-rule object-contain`}
-          />
-        </a>
-      ))}
-    </div>
+    <figure>
+      <div className="flex flex-wrap gap-2">
+        {photos.map((photo, i) => (
+          <a key={photo.id} href={photoUrl(photo.id)} target="_blank" rel="noreferrer" className="block">
+            <img
+              src={photoUrl(photo.id)}
+              width={photo.width}
+              height={photo.height}
+              alt={`${item.name}, ${WHEN[date]} photo ${i + 1}`}
+              className={`${size} w-auto max-w-full border border-rule object-contain`}
+            />
+          </a>
+        ))}
+      </div>
+      <figcaption className="mt-1 text-[0.92rem] text-soft">{photoDate(view, date)}</figcaption>
+    </figure>
   )
 }
 

@@ -96,6 +96,18 @@ Limits: the cases are made up, only one person labelled them, and 30 is a small 
 
 `.\start.cmd evaluate path\to\cases.csv` sends your own cases through the same service, prompts and checks as the app. The Evaluation page shows the scored results. The file formats are in [evals/README.md](evals/README.md).
 
+## Demo
+
+This prepares a new inspection from a workbook, adds the demo photos and starts the app on it:
+
+```powershell
+node scripts/demo-setup.mjs "path\to\workbook.xlsx"
+```
+
+The workbook needs a Move-in and a Move-out tab. The script uses the same HTTP endpoints as the screens. It leaves the Entrance room empty and decides no label. Each run gets its own folder in `demo-data`. Stop a running TurnCheck first, or add `--port 8081`.
+
+The photos are stand-ins. They show one real apartment, not the made-up one in the sample data. They were taken by Aaron Gustafson and are published under CC BY-SA 2.0. See [demo/photos/SOURCES.md](demo/photos/SOURCES.md).
+
 ## Data
 
 The record and the photos stay in `./data` on this computer. Photos are re-encoded when they are added, which removes their metadata, including location. For each AI suggestion, the item's room, name, age, ratings and notes are sent to the Claude API. Photos are not sent.
