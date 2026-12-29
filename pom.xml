@@ -23,6 +23,7 @@
     <anthropic.version>3.27.0</anthropic.version>
     <poi.version>6.0.1</poi.version>
     <metadata-extractor.version>2.22.0</metadata-extractor.version>
+    <commons-csv.version>1.14.1</commons-csv.version>
     <npm.executable>npm</npm.executable>
     <skip.frontend>false</skip.frontend>
   </properties>
@@ -56,6 +57,11 @@
       <groupId>com.drewnoakes</groupId>
       <artifactId>metadata-extractor</artifactId>
       <version>${metadata-extractor.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-csv</artifactId>
+      <version>${commons-csv.version}</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -101,6 +107,19 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <!-- Puts the commit into the build, so an evaluation can say which code produced it. Nothing else is recorded. -->
+      <plugin>
+        <groupId>io.github.git-commit-id</groupId>
+        <artifactId>git-commit-id-maven-plugin</artifactId>
+        <configuration>
+          <failOnNoGitDirectory>false</failOnNoGitDirectory>
+          <commitIdGenerationMode>full</commitIdGenerationMode>
+          <includeOnlyProperties>
+            <includeOnlyProperty>^git\.commit\.id\.full$</includeOnlyProperty>
+            <includeOnlyProperty>^git\.dirty$</includeOnlyProperty>
+          </includeOnlyProperties>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.springframework.boot</groupId>
