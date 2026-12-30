@@ -51,6 +51,8 @@ Then open `http://<this computer's address>:8080` on the phone.
 3. **Review.** What changed, unsafe items first, one item at a time: both ratings, both notes, both photos, the suggestion and the decision on one screen. The words a suggestion relies on are underlined in the original note. A strip of small photos below holds every item and shows what is decided.
 4. **Report.** Ready to print, with photos from both dates. It holds only labels a person chose and can't be finalized while an item is waiting for a decision.
 
+A finished report from the sample data: [demo/report/move-out-report.pdf](demo/report/move-out-report.pdf).
+
 ## Who decides what
 
 | Question | Decided by |
