@@ -63,6 +63,20 @@ A finished report from the sample data: [demo/report/move-out-report.pdf](demo/r
 | Is there something in a photo that deserves a closer look? | AI points to it, a person looks and decides. |
 | What goes in the report? | A person. |
 
+### Why the label needs AI
+
+Comparing two ratings needs no AI, so code does it. Choosing the label does. The answer is in how two short notes and the age fit together, not in single words. Three of the 30 new test cases show it:
+
+| The record | Keyword rules | AI, the same as the person |
+| --- | --- | --- |
+| Fridge handle, 11 years old. Move-in: "White except for chip at bottom screw". Move-out: "Chip same. Inside grip smooth grey, palm wide" | Damage, because of the word "chip" | Normal wear. The chip was there before, and the grey part fits everyday handling. |
+| Double glazing, 9 years old. Move-in: "Lower pane replaced after crack. Both clear". Move-out: "Fog on upper glass won't wipe off either side" | Normal wear, because no keyword fits | Maintenance. The seal between the panes has probably failed. |
+| Linen cupboard, same rating. Move-in: "Left door rubs. Right latches fine". Move-out: "Left still catches. Right springs back open" | No change | A new problem: the right door |
+
+On the 30 cases the AI matched the person 26 times and the keyword rules 15 times. In 12 cases only the AI matched, in 1 only the rules did. [Results](#results) has all the numbers, also those where the AI was no better.
+
+### How a suggestion is made
+
 Each item is read twice, in two separate requests. The second reading has its own wording, lists the options in the opposite order and never sees the first answer.
 
 | The two readings | What the review page shows |
@@ -79,6 +93,8 @@ Every AI answer is checked on the server before anyone sees it:
 - The reason has no number that is missing from the record, and nothing about cost, who pays or legal responsibility.
 
 An answer that fails is sent back once. If the new answer fails too, that reading has no result. Every rejected answer stays in the AI check log with the reason.
+
+This has caught a real mistake. For official item 17 the AI quoted "5 (excellent)", which is not in the notes. The server rejected the answer, and the next one quoted only words from the notes.
 
 ## Photo check
 
@@ -133,7 +149,7 @@ In 4 of the 8 cases with the same rating there was a new problem. Three of the f
 
 On the 20 official items the AI was no better than the keyword rules. Both matched the person on 17. We used these items while building the tool, so they are not a blind test.
 
-The checks rejected 2 readings. On item 17 the AI quoted "5 (excellent)", which is not in the notes. On item 8 our own number check was wrong and rejected a correct answer. We fixed it before the new cases were run.
+The checks rejected 2 answers. On item 17 they were right, as described above. On item 8 our own number check was wrong and rejected a correct answer. We fixed it before the new cases were run.
 
 Limits: the cases are made up, only one person labelled them, and 30 is a small number. The same assistant wrote the keyword rules and the cases, which could bias the comparison.
 
