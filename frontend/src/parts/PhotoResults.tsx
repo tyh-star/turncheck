@@ -90,27 +90,38 @@ function Marked({ results }: { results: unknown }) {
   )
 }
 
-/** Whether it ever took two different places for the same spot. */
+/** Whether it can tell the same spot from two different places. */
 function Pairs() {
   const { file, error } = useFile(api.photoPairs)
   if (error) return <ErrorNotice error={error} />
   if (!file || (!file.results && !file.truth)) return null
-  const different = at(file.truth, 'different_places')
   const items = at(file.results, 'items')
-  const view = (number: unknown) => Array.isArray(items) ? items.find((i) => at(i, 'item') === number) : undefined
-  const complete = Array.isArray(different) && different.length > 0 && different.every((n) => at(view(n), 'status') === 'ok')
-  if (!complete) {
+  /** How many of these pairs the check called the same spot. Null unless there is a result for every one of them. */
+  const called = (pairs: unknown): { pairs: number; same: number } | null => {
+    if (!Array.isArray(pairs) || pairs.length === 0 || !Array.isArray(items)) return null
+    const found = pairs.map((n) => items.find((i) => at(i, 'item') === n))
+    if (!found.every((i) => at(i, 'status') === 'ok')) return null
+    return { pairs: pairs.length, same: found.filter((i) => at(i, 'view') === 'same_spot').length }
+  }
+  const different = called(at(file.truth, 'different_places'))
+  const same = called(at(file.samePlace, 'same_place'))
+  if (!different || !same) {
     return (
       <Notice tone="error">
         <p>The files in evals/photo-pairs don’t hold a result for every pair, so nothing is shown.</p>
       </Notice>
     )
   }
-  const called = different.filter((n) => at(view(n), 'view') === 'same_spot').length
   return (
-    <p className="max-w-[80ch]">
-      In {count(different.length, 'demo pair')}, the two photos show different places. The check called {called} of them the same
-      spot. That is a small test, and the list of pairs comes from the sources of the photos.
-    </p>
+    <div className="max-w-[80ch] space-y-1">
+      <p>
+        In {count(different.pairs, 'demo pair')}, the two photos show different places. The check called {different.same} of them the same spot.
+      </p>
+      <p>
+        In {count(same.pairs, 'other pair')}, both photos show the same place, though some show different parts of it. The check
+        called {same.same} of them the same spot, so it often can’t match two photos that belong together.
+      </p>
+      <p>This is a small test, and the lists of pairs come from the sources of the photos.</p>
+    </div>
   )
 }

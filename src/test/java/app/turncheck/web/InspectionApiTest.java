@@ -248,6 +248,10 @@ class InspectionApiTest {
         JsonNode answer = send(200, get("/api/evaluation/photo-pairs"));
         assertTrue(answer.get("results").isNull());
         assertEquals(4, answer.get("truth").get("different_places").get(0).asInt());
+        assertTrue(answer.get("samePlace").isNull());
+        Files.writeString(pairs.resolve("same-place.json"), "{\"same_place\":[8]}");
+        assertEquals(8, send(200, get("/api/evaluation/photo-pairs")).get("samePlace").get("same_place").get(0).asInt());
+        Files.delete(pairs.resolve("same-place.json"));
         Files.delete(pairs.resolve("truth.json"));
     }
 

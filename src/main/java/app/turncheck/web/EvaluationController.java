@@ -22,8 +22,11 @@ class EvaluationController {
     record Evaluation(JsonNode results) {
     }
 
-    /** @param truth which pairs show different places, as written down before the run */
-    record PhotoPairs(JsonNode results, JsonNode truth) {
+    /**
+     * @param truth     which pairs show different places, as written down before the run
+     * @param samePlace which pairs show the same place
+     */
+    record PhotoPairs(JsonNode results, JsonNode truth, JsonNode samePlace) {
     }
 
     EvaluationController(@Value("${turncheck.evals-dir}") Path folder) {
@@ -42,7 +45,8 @@ class EvaluationController {
 
     @GetMapping("/api/evaluation/photo-pairs")
     PhotoPairs photoPairs() {
-        return new PhotoPairs(read("photo-pairs/photo-pairs-run.json"), read("photo-pairs/truth.json"));
+        return new PhotoPairs(read("photo-pairs/photo-pairs-run.json"), read("photo-pairs/truth.json"),
+                read("photo-pairs/same-place.json"));
     }
 
     private JsonNode read(String name) {

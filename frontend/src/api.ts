@@ -68,7 +68,7 @@ export const api = {
   reopen: (): Changed => inOrder(() => request('POST', '/report/reopen')),
   evaluation: (): Promise<{ results: unknown }> => request('GET', '/evaluation'),
   photoResults: (): Promise<{ results: unknown }> => request('GET', '/evaluation/photos'),
-  photoPairs: (): Promise<{ results: unknown; truth: unknown }> => request('GET', '/evaluation/photo-pairs'),
+  photoPairs: (): Promise<{ results: unknown; truth: unknown; samePlace: unknown }> => request('GET', '/evaluation/photo-pairs'),
   log: (): Promise<LoggedAttempt[]> => request('GET', '/ai-log'),
 }
 

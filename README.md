@@ -108,7 +108,7 @@ So it misses little and points to too much. It only says where to look, and a pe
 
 Limits: one person made the marks, all 18 photos are from one apartment, and they are single photos, so this does not measure how well it compares two dates.
 
-In 10 demo pairs, the two photos show different places. The check called 0 of them the same spot. Ten pairs is a small test, and the list of pairs comes from the photo sources. The one run on all demo pairs is in [evals/photo-pairs](evals/photo-pairs).
+In 10 demo pairs, the two photos show different places. The check called 0 of them the same spot. In 13 other pairs, both photos show the same place, though some show different parts of it. The check called 3 of them the same spot, so it often can't match two photos that belong together. This is a small test, and the lists of pairs come from the photo sources. The one run on all demo pairs is in [evals/photo-pairs](evals/photo-pairs).
 
 The 18 photos, their marks, the answers and the scorer are in [evals/photos](evals/photos). The prompt was written with nine other photos, before this test.
 
@@ -194,7 +194,7 @@ This runs the server tests and the screen tests. They don't call the Claude API.
 
 - It only knows what people rate, write down or photograph.
 - The photo check points to too much. 18 of its 39 findings matched no mark.
-- Two photos can be compared only if they show the same spot.
+- Two photos can be compared only if they show the same spot, and the check often doesn't recognize that: only in 3 of 13 demo pairs from the same place.
 - The label test is small: 30 made-up cases, labelled by one person.
 - One inspection and one user at a time, no sign-in, English only.
 - Without internet or an API key there are no suggestions. Everything else works.

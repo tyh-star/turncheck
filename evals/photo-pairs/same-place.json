@@ -1,0 +1,22 @@
+{
+  "same_place": [
+    1,
+    2,
+    3,
+    8,
+    9,
+    14,
+    15,
+    16,
+    17,
+    19,
+    24,
+    25,
+    26
+  ],
+  "meaning": "In these items, both photos show the same place or thing. Some show different parts of that place, for example items 2 and 19.",
+  "listed_in": "demo/photos/SOURCES.md, from the source pages of the photos",
+  "listed_in_commit": "69b1c3a16bc0ae735f22ffb9a3d9a15924a307d3",
+  "committed_at": "2026-12-29T19:42:36-05:00",
+  "note": "This file was written after the run. The list in SOURCES.md was committed before the run. For items 10 and 21 the sources can't tell."
+}
