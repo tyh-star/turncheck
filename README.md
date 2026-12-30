@@ -1,6 +1,6 @@
 # TurnCheck
 
-TurnCheck compares an apartment at move-in and at move-out. A property manager walks the rooms with a phone, then finishes the report at a desk. The app lists every item whose rating changed and flags notes that may describe something new. For each problem it suggests one label: normal wear, damage or maintenance. A person confirms or changes every label.
+TurnCheck compares an apartment at move-in and at move-out. By hand that is slow, and ordinary wear is easily mistaken for damage. A property manager walks the rooms with a phone, then finishes the report at a desk. The app lists every item whose rating changed and flags notes that may describe something new. For each problem it suggests one label: normal wear, damage or maintenance. A person confirms or changes every label.
 
 Suggested labels are not final until a person confirms them. This tool does not decide who pays.
 
@@ -51,7 +51,18 @@ Then open `http://<this computer's address>:8080` on the phone.
 3. **Review.** What changed, unsafe items first, one item at a time: both ratings, both notes, both photos, the suggestion and the decision on one screen. The words a suggestion relies on are underlined in the original note. A list on the left goes room by room and shows how each rating changed, or the label once a person has chosen it.
 4. **Report.** Ready to print, with photos from both dates. It holds only labels a person chose and can't be finalized while an item is waiting for a decision.
 
-A finished report from the sample data: [demo/report/move-out-report.pdf](demo/report/move-out-report.pdf).
+## What it finds in the sample apartment
+
+The organizer's workbook has 26 items. TurnCheck accounts for every one:
+
+| Items | What the app does |
+| --- | --- |
+| 18 got worse | Lists all 18, the two unsafe ones first. The AI suggests a label for each, or says that its two readings differ. |
+| 1 got better (Dishwasher) | Shows the change and asks for no label. |
+| 5 kept their rating | Two of them have a move-out note, so the AI reads it for something new. It finds the new chip in the sink. On the countertop it finds only the old light scratches. A person confirms both. |
+| 2 can't be compared (Bedroom walls, Balcony floor) | One of the two ratings is missing. The app says why and never guesses it. |
+
+The finished report, with photos from both dates and the labels a person chose: [demo/report/move-out-report.pdf](demo/report/move-out-report.pdf).
 
 ## Who decides what
 
@@ -147,7 +158,7 @@ The AI disagreed with the person on 3 cases (C03, C24 and C27).
 
 In 4 of the 8 cases with the same rating there was a new problem. Three of the four new problems got a matching label. For the fourth, C01, both readings saw it but gave different labels, so the app left it to the person. There were no false alarms. The keyword rules always answer "no change" there, so they found none.
 
-On the 20 official items the AI was no better than the keyword rules. Both matched the person on 17. We used these items while building the tool, so they are not a blind test.
+On the 20 official items the AI was no better than the keyword rules. Both matched the person on 17. That is not a blind test: the keyword rules were written with these items in view, and we used them while building the tool. Still, the rules missed the new chip in the sink, because the rating there stayed the same. The AI found it.
 
 The checks rejected 2 answers. On item 17 they were right, as described above. On item 8 our own number check was wrong and rejected a correct answer. We fixed it before the new cases were run.
 
@@ -214,7 +225,7 @@ This runs the server tests and the screen tests. They don't call the Claude API.
 - The photo check points to too much. 18 of its 39 findings matched no mark.
 - Two photos can be compared only if they show the same spot, and the check often doesn't recognize that: only in 3 of 13 demo pairs from the same place.
 - The label test is small: 30 made-up cases, labelled by one person.
-- One inspection and one user at a time, no sign-in, English only.
+- One apartment at a time and no sign-in, which the brief allows. One user at a time, English only.
 - Without internet or an API key there are no suggestions. Everything else works.
 
 ## What is made up, and what is real
