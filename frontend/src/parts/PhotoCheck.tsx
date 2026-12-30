@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { api } from '../api'
-import { useAction, useInspection } from '../state'
+import { useAction, useFocusAfter, useInspection } from '../state'
 import type { Item, PhotoFinding } from '../types'
 import { count } from '../words'
 import { Button, ErrorNotice } from './basics'
@@ -109,6 +109,8 @@ export function PhotoCheck({ item, className = '', added, onAdd, beforeCheck, in
   const { run, busy, error } = useAction()
   const { photoCheck: check, outPhotos } = item
   const locked = view.finalizedAt !== null
+  const section = useRef<HTMLElement>(null)
+  useFocusAfter(() => (busy ? null : section.current), [busy, added.length, item.checkingPhotos])
   if (outPhotos.length === 0 || (locked && !check)) return null
 
   const shown = check?.findings.filter((f) => f.state !== 'CLOSED') ?? []
@@ -129,7 +131,7 @@ export function PhotoCheck({ item, className = '', added, onAdd, beforeCheck, in
     </Button>
   )
   return (
-    <section aria-label={`Photo check of ${item.name}`} className={`space-y-3 ${className}`}>
+    <section ref={section} tabIndex={-1} aria-label={`Photo check of ${item.name}`} className={`space-y-3 ${className}`}>
       {item.checkingPhotos ? (
         <p role="status" className="font-semibold">Checking the {outPhotos.length > 1 ? 'photos' : 'photo'}…</p>
       ) : check && (

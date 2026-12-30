@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { api, photoUrl } from '../api'
 import { Button, ErrorNotice, FILLED, Jump, LabelTag, Notice, PageTitle, RatingText, Sheet, UnsafeTag } from '../parts/basics'
 import { StandInNote } from '../parts/Credits'
 import { Highlighted, NoteText } from '../parts/NoteText'
 import { openFindings, PhotoCheck, savingClears, withWords } from '../parts/PhotoCheck'
 import { PhotoRow, sharedColumns } from '../parts/Photos'
-import { allItems, hasPhotos, useAction, useInspection } from '../state'
+import { allItems, hasPhotos, useAction, useFocusAfter, useInspection } from '../state'
 import type { FinalLabel, Item, Label, PhotoFinding, Reading } from '../types'
 import { count, dateTime, LABEL_MEANINGS, LABEL_WORDS, longDate, NOTICE, whyNotCompared } from '../words'
 
@@ -48,14 +48,21 @@ function Desk() {
   const at = Math.max(0, all.findIndex((i) => i.id === picked))
   const item = all[at]
   const next = [...all.slice(at + 1), ...all.slice(0, at)].find(undecided)
+  // "Next" goes away with its item. The focus goes to the new item's name and not to its first button, so that
+  // pressing Enter again never accepts a label nobody has looked at.
+  const forward = useRef(false)
+  useEffect(() => {
+    if (forward.current) document.getElementById(`item-${picked}`)?.focus()
+    forward.current = false
+  }, [picked])
   return (
     <main className="flex flex-col lg:h-[calc(100dvh-3.5rem-1px)] lg:overflow-hidden">
       <Stage
         key={item.id}
         item={item}
         onward={!undecided(item) && (
-          next ? <Button kind="primary" className="w-full" onClick={() => setPicked(next.id)}>Next: {next.name}</Button>
-            : view.blockers.length === 0 && <a href="#/report" className="flex min-h-11 items-center justify-center rounded-ctl bg-act font-semibold text-onact hover:brightness-90">Go to the report</a>
+          next ? <Button kind="primary" className="w-full" data-onward onClick={() => { forward.current = true; setPicked(next.id) }}>Next: {next.name}</Button>
+            : view.blockers.length === 0 && <a href="#/report" data-onward className="flex min-h-11 items-center justify-center rounded-ctl bg-act font-semibold text-onact hover:brightness-90">Go to the report</a>
         )}
       />
       <Strip groups={shown} picked={item} pick={setPicked} />
@@ -82,7 +89,7 @@ function Strip({ groups, picked, pick }: { groups: { title: string; items: Item[
           <p role="status" className="font-semibold whitespace-nowrap">{counts.decided} of {counts.needDecision} decided</p>
         </div>
       </div>
-      <nav ref={strip} aria-label="Items" onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY }} className="flex gap-7 overflow-x-auto px-5 pt-2 pb-3 lg:px-8 short:pt-1.5 short:pb-2">
+      <nav ref={strip} aria-label="Items" onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY }} onKeyUp={(e) => e.key === 'Tab' && (e.target as Element).scrollIntoView({ inline: 'nearest', block: 'nearest' })} className="flex gap-7 overflow-x-auto px-5 pt-2 pb-3 lg:px-8 short:pt-1.5 short:pb-2">
         {groups.map((group) => (
           <section key={group.title} aria-label={group.title} className="shrink-0">
             <h2 className="mb-1.5 text-[0.85rem] font-normal tracking-normal text-soft short:mb-1">{group.title} <span className="tabular-nums">{group.items.length}</span></h2>
@@ -99,7 +106,7 @@ function Thumb({ item, current, onPick }: { item: Item; current: boolean; onPick
   const open = openFindings(item).length
   const state = item.decision ? LABEL_WORDS[item.decision.finalLabel] : item.needsDecision ? 'not decided' : 'no label needed'
   return (
-    <button type="button" aria-current={current} aria-label={`${item.room}, ${item.name}, ${state}`} title={`${item.room}, ${item.name}`} onClick={onPick} className="group w-[5.6rem] text-left short:w-[4.4rem]">
+    <button type="button" aria-current={current} aria-label={`${item.room}, ${item.name}, ${state}`} title={`${item.room}, ${item.name}`} onClick={onPick} className="group w-[5.6rem] scroll-mx-3 text-left short:w-[4.4rem]">
       <span className={`relative block h-[3.7rem] overflow-hidden short:h-[2.8rem] rounded-photo bg-raised ${current ? 'outline-[3px] outline-offset-2 outline-act' : 'outline-ink/40 outline-offset-2 group-hover:outline-2'}`}>
         {photo ? <img src={photoUrl(photo.id)} alt="" loading="lazy" className="size-full object-cover" />
           : <span aria-hidden="true" className="flex size-full items-center justify-center text-[0.75rem] text-soft">No photo</span>}
@@ -141,19 +148,20 @@ function Progress({ what, done, total }: { what: string; done: number; total: nu
 function Stage({ item, onward }: { item: Item; onward: ReactNode }) {
   const { view } = useInspection()
   const quotes = agreedQuotes(item)
+  const decision = useRef<HTMLElement>(null)
   return (
     // The photos take the height that is left. Both dates share the rows, so photos and notes line up. On a phone they
     // stay side by side until there is a finding, which needs a large photo.
     <article
       aria-labelledby={`item-${item.id}`}
       style={sharedColumns(item)}
-      className={`grid gap-x-6 bg-desk px-5 py-4 lg:bg-transparent lg:px-14 lg:pt-9 lg:pb-7 short:pt-5.5 short:pb-4.5 lg:min-h-0 lg:flex-1 lg:[grid-template-columns:var(--both)_25rem] lg:grid-rows-[auto_auto_minmax(12rem,1fr)_auto_auto] short:grid-rows-[auto_auto_minmax(8rem,1fr)_auto_auto] lg:overflow-y-auto ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
+      className={`grid gap-x-6 bg-desk px-5 py-4 lg:bg-transparent lg:px-14 lg:pt-9 lg:pb-7 short:pt-5.5 short:pb-4.5 lg:min-h-0 lg:flex-1 lg:[grid-template-columns:var(--both)_25rem] lg:overflow-y-auto ${hasPhotos(item) ? 'lg:grid-rows-[auto_auto_minmax(12rem,1fr)_auto_auto] short:grid-rows-[auto_auto_minmax(8rem,1fr)_auto_auto]' : 'lg:grid-rows-[auto_auto_auto_auto_minmax(0,1fr)]'} ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
     >
       {/* The white sheet behind the photos and the words about them. */}
       <div aria-hidden="true" className="-mx-6 -my-4 rounded-sheet bg-desk shadow-sheet short:-my-3 max-lg:hidden lg:col-span-2 lg:col-start-1 lg:row-span-5 lg:row-start-1" />
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 max-lg:col-span-full lg:col-span-2 lg:col-start-1 lg:row-start-1">
         <div>
-          <h2 id={`item-${item.id}`} className="text-[1.9rem] short:text-[1.5rem]">{item.name}{item.unsafe && <UnsafeTag />}</h2>
+          <h2 id={`item-${item.id}`} tabIndex={-1} className="text-[1.9rem] short:text-[1.5rem]">{item.name}{item.unsafe && <UnsafeTag />}</h2>
           <p className="text-soft">{item.room}, item {item.number}. Age at move-in: <Age item={item} />{!hasPhotos(item) && '. No photos'}</p>
         </div>
         <Jump from={item.inRating} to={item.outRating} />
@@ -162,8 +170,8 @@ function Stage({ item, onward }: { item: Item; onward: ReactNode }) {
         <RatingText rating={item.inRating} missing="No rating" />
       </Side>
       <MoveOutSide item={item} quotes={quotes} />
-      <aside aria-label="Decision" className="flex flex-col gap-5 rounded-sheet bg-panel p-5 short:gap-3 short:p-4 max-lg:col-span-full max-lg:mt-5 lg:-my-4 lg:-mr-6 lg:ml-5 lg:bg-desk lg:p-6 lg:shadow-sheet short:lg:-my-3 lg:col-start-3 lg:row-span-5 lg:row-start-1 lg:overflow-y-auto">
-        {item.needsDecision ? <Decide item={item} />
+      <aside ref={decision} tabIndex={-1} aria-label="Decision" className="flex flex-col gap-5 rounded-sheet bg-panel p-5 short:gap-3 short:p-4 max-lg:col-span-full max-lg:mt-5 lg:-my-4 lg:-mr-6 lg:ml-5 lg:bg-desk lg:p-6 lg:shadow-sheet short:lg:-my-3 lg:col-start-3 lg:row-span-5 lg:row-start-1 lg:overflow-y-auto">
+        {item.needsDecision ? <Decide item={item} panel={decision} />
           : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
           : item.outcome === null ? <p><strong>Not rated yet.</strong> Rate it on the move-out page.</p>
           : item.outcome === 'BETTER' ? <p><strong>Got better.</strong> No label needed.</p>
@@ -264,13 +272,14 @@ function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
   )
 }
 
-function Decide({ item }: { item: Item }) {
+function Decide({ item, panel }: { item: Item; panel: RefObject<HTMLElement | null> }) {
   const { view } = useInspection()
   const { run, busy, error } = useAction()
   const [changing, setChanging] = useState(false)
   const [note, setNote] = useState(item.decision?.note ?? '')
   const { suggestion, decision } = item
   const locked = view.finalizedAt !== null
+  useFocusAfter(() => (busy ? null : panel.current?.querySelector<HTMLElement>('[data-onward]') ?? panel.current), [busy, changing])
 
   const suggested: FinalLabel | null =
     suggestion?.status === 'SUGGESTED' ? suggestion.label
@@ -301,8 +310,9 @@ function Decide({ item }: { item: Item }) {
   return (
     <>
       <SuggestionText item={item} />
-      <fieldset disabled={busy || locked} className="space-y-3">
-        <legend className="mb-2 text-soft">Your decision</legend>
+      {/* The labels stay in view when long reasons make the column scroll. */}
+      <fieldset disabled={busy || locked} className={`space-y-3 ${compact ? 'lg:sticky lg:-bottom-20 lg:bg-desk lg:pb-2' : ''}`}>
+        <legend className="w-full bg-inherit pt-1 pb-2 text-soft short:pb-1">Your decision</legend>
         {suggested && !decision && (
           <Button kind="primary" className="min-h-13! w-full text-[1.1rem] short:min-h-11!" onClick={() => choose(suggested)}>
             {suggested === 'NO_NEW_ISSUE' ? 'Confirm: no new issue' : `Accept: ${LABEL_WORDS[suggested]}`}
@@ -316,7 +326,7 @@ function Decide({ item }: { item: Item }) {
               aria-pressed={decision?.finalLabel === c}
               onClick={() => choose(c)}
               title={compact && c !== 'NO_NEW_ISSUE' ? LABEL_MEANINGS[c] : undefined}
-              className={`min-h-11 rounded-ctl border border-edge bg-desk px-3 py-1.5 hover:border-ink/50 hover:bg-panel disabled:opacity-45 aria-pressed:border-act aria-pressed:bg-raised ${compact ? 'flex-1 whitespace-nowrap' : 'block w-full text-left'}`}
+              className={`min-h-11 rounded-ctl border border-edge bg-desk px-3 py-1.5 hover:border-ink/50 hover:bg-panel disabled:opacity-45 aria-pressed:border-act aria-pressed:bg-raised ${compact ? 'flex-1 px-2! whitespace-nowrap' : 'block w-full text-left'}`}
             >
               <span className="font-semibold">{LABEL_WORDS[c]}</span>
               {!compact && <span className="block text-[0.92rem] leading-snug text-soft">{c === 'NO_NEW_ISSUE' ? 'the note adds nothing to the move-in record' : LABEL_MEANINGS[c]}</span>}
@@ -378,7 +388,7 @@ function SuggestionText({ item }: { item: Item }) {
   const rejected = readings.reduce((sum, r) => sum + r.rejectedAnswers, 0)
   if (suggestion.status === 'READINGS_DIFFER') {
     return (
-      <section aria-label={`Two readings of ${item.name}`} className="space-y-4">
+      <section aria-label={`Two readings of ${item.name}`} className="space-y-3 short:space-y-2">
         <div>
           <p className="text-[1.25rem] font-semibold">Readings differ: your call</p>
           <p className="text-soft">
@@ -433,7 +443,7 @@ const quoted = (quotes: string[]) => quotes.map((q) => `“${q}”`).join(', ')
 
 function OneReading({ item, reading }: { item: Item; reading: Reading }) {
   return (
-    <div className="space-y-1.5 border-t border-rule pt-3">
+    <div className="space-y-1 border-t border-rule pt-2.5 short:space-y-0.5 short:pt-2">
       <p className="flex flex-wrap items-center gap-2">
         <span className="text-soft">Reading {reading.number}</span>
         {reading.label ? <LabelTag label={reading.label} by="ai" /> : <span className="font-semibold">Nothing new in the note</span>}

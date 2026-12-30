@@ -18,6 +18,8 @@ beforeEach(() => {
       const { rating, note } = JSON.parse(options.body as string)
       saved = saved.map((i) => (i.id === Number(entry[1]) ? item(i.number, i.room, i.name, { ...i, outRating: rating, outNote: note }) : i))
     }
+    const decision = url.match(/^\/api\/items\/(\d+)\/decision$/)
+    if (decision) saved = saved.map((i) => (i.id === Number(decision[1]) ? { ...i, decision: decided(JSON.parse(options.body as string).label) } : i))
     return new Response(JSON.stringify(inspection(saved)))
   })
 })
@@ -194,6 +196,24 @@ test('Review starts with the first open item, and a decision leads to the next o
   await userEvent.click(desk.getByRole('button', { name: 'Next: Lamp' }))
   expect(screen.getByRole('article', { name: 'Lamp' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
+})
+
+test('with the keyboard, the focus goes from a decision to Next and then to the name of the next item', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 2 }), item(2, 'Office', 'Desk', { outRating: 2 })]
+  window.location.hash = '#/review'
+  render(<App />)
+  const user = userEvent.setup()
+  const damage = await screen.findByRole('button', { name: /^Damage/ })
+  expect(document.activeElement).toBe(document.body)
+  damage.focus()
+  await user.keyboard('{Enter}')
+  const next = await screen.findByRole('button', { name: 'Next: Desk' })
+  await waitFor(() => expect(document.activeElement).toBe(next))
+  await user.keyboard('{Enter}')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Desk' }))
+  // Enter again must not decide anything.
+  await user.keyboard('{Enter}')
+  expect(saved.map((i) => i.decision?.finalLabel)).toEqual(['DAMAGE', undefined])
 })
 
 test('the strip in Review holds every item, unsafe ones first, with the number in each group', async () => {

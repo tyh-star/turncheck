@@ -119,7 +119,7 @@ export function Report() {
 }
 
 function ShortNote({ date, text }: { date: string; text: string }) {
-  return <p><span className="text-soft">{date} note:</span> {text ? <span className="font-serif">{text}</span> : 'none'}</p>
+  return <p><span className="text-soft">{date} note:</span> {text || 'none'}</p>
 }
 
 function Section({ title, intro, items }: { title: string; intro?: string; items: Item[] }) {

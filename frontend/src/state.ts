@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { ApiError } from './api'
 import type { Inspection, Item } from './types'
 
@@ -55,3 +55,15 @@ export function useRoute(): string[] {
 
 export const allItems = (view: Inspection): Item[] => view.rooms.flatMap((room) => room.items)
 export const hasPhotos = (item: Item): boolean => item.inPhotos.length + item.outPhotos.length > 0
+
+/**
+ * A button that has done its work is often gone or switched off. Then the focus goes to the target, so that nobody who
+ * uses the keyboard loses it.
+ */
+export function useFocusAfter(target: () => HTMLElement | null, changes: unknown[]) {
+  const shown = useRef(false)
+  useEffect(() => {
+    if (shown.current && document.activeElement === document.body) target()?.focus({ preventScroll: true })
+    shown.current = true
+  }, changes)
+}
