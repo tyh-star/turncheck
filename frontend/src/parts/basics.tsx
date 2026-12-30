@@ -85,7 +85,7 @@ export function RatingText({ rating, missing }: { rating: number | null; missing
 
 /** A rating as it looks on the move-out entry: the number over its word. */
 export function RatingTile({ rating, missing }: { rating: number | null; missing: string }) {
-  if (rating === null) return <span className="inline-flex min-h-[3.1rem] items-center rounded-ctl border border-edge px-3 font-semibold">{missing}</span>
+  if (rating === null) return <span className="inline-flex min-h-[3.1rem] items-center rounded-ctl border border-edge px-2 font-semibold whitespace-nowrap lg:px-3">{missing}</span>
   return (
     <span className={`inline-flex min-h-[3.1rem] min-w-[4.2rem] flex-col items-center justify-center rounded-ctl border px-2 leading-none ${RATING_COLOUR[rating]}`}>
       <span className="text-[1.45rem] font-semibold tabular-nums">{rating}</span>{' '}

@@ -87,7 +87,7 @@ function List({ groups, picked, pick }: { groups: { title: string; items: Item[]
       <div aria-hidden="true" className="mt-2 h-1.5 shrink-0 overflow-hidden rounded-full bg-raised max-lg:hidden">
         <div className="h-full rounded-full bg-excellent transition-[width]" style={{ width: `${(100 * counts.decided) / Math.max(1, counts.needDecision)}%` }} />
       </div>
-      <nav ref={list} aria-label="Items" className="flex gap-x-5 overflow-x-auto [scrollbar-width:none] lg:-mx-2.5 lg:mt-4 lg:block lg:min-h-0 lg:flex-1 lg:space-y-1 lg:overflow-x-visible lg:overflow-y-auto lg:[scrollbar-width:thin] short:mt-2">
+      <nav ref={list} aria-label="Items" className="flex gap-x-5 overflow-x-auto [scrollbar-width:none] max-lg:-mx-1.5 max-lg:px-1.5 lg:-mx-2.5 lg:mt-4 lg:block lg:min-h-0 lg:flex-1 lg:space-y-1 lg:overflow-x-visible lg:overflow-y-auto lg:[scrollbar-width:thin] short:mt-2">
         {groups.map((group) => <Room key={group.title} {...group} picked={picked} pick={pick} />)}
       </nav>
       <ForAll />
@@ -231,10 +231,10 @@ function Age({ item }: { item: Item }) {
 /** One date: the rating, then the photo as large as it can be, then the words. */
 function Side({ title, date, note, photos, children, className = '' }: { title: string; date: string | null; note: ReactNode; photos: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className={`mt-3 grid min-w-0 gap-y-2 short:mt-1.5 short:gap-y-1.5 max-lg:row-span-3 max-lg:grid-rows-subgrid lg:row-span-3 lg:row-start-2 lg:grid-rows-subgrid ${className}`}>
-      <h3 className="flex items-center gap-x-3 text-base font-normal tracking-normal">
+    <div className={`mt-3 grid min-w-0 grid-cols-1 gap-y-2 short:mt-1.5 short:gap-y-1.5 max-lg:row-span-3 max-lg:grid-rows-subgrid lg:row-span-3 lg:row-start-2 lg:grid-rows-subgrid ${className}`}>
+      <h3 className="flex items-center gap-x-3 text-base font-normal tracking-normal max-lg:flex-wrap max-lg:gap-x-2 max-lg:gap-y-1">
         {children}
-        <span><strong className="font-semibold">{title}</strong>{date && <span className="block text-soft max-sm:hidden">{longDate(date)}</span>}</span>
+        <span><strong className="font-semibold whitespace-nowrap">{title}</strong>{date && <span className="block text-soft max-sm:hidden">{longDate(date)}</span>}</span>
       </h3>
       <div className="min-h-0">{photos}</div>
       <div className="text-[1.15rem]">{note}</div>

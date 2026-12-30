@@ -131,7 +131,7 @@ export function PhotoRow({ item, date, size, findings }: { item: Item; date: Pho
   if (!hasPhotos(item)) return null
   if (photos.length === 0) {
     return (
-      <p className={size === 'review' ? 'flex aspect-[4/3] items-center justify-center rounded-photo border border-rule p-8 text-center text-soft lg:aspect-auto lg:h-full' : 'text-soft'}>
+      <p className={size === 'review' ? 'flex aspect-[4/3] items-center justify-center rounded-photo border border-rule p-8 text-center text-soft max-lg:p-2.5 max-lg:text-[0.85rem] max-lg:leading-snug lg:aspect-auto lg:h-full' : 'text-soft'}>
         {date === 'MOVE_IN' ? 'No move-in photo, so the photo can’t show whether this is new.' : 'No move-out photo'}
       </p>
     )
