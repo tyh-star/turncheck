@@ -228,6 +228,9 @@ test('the list in Review holds every item: unsafe ones first, then room by room,
     item(6, 'Office', 'Desk', { outRating: 4 }),
     item(7, 'Office', 'Window', { outRating: 5 }),
     item(8, 'Office', 'Walls', { inRating: null, outRating: 3 }),
+    item(9, 'Cellar', 'Shelf'),
+    item(10, 'Cellar', 'Lamp', { outRating: 4 }),
+    item(11, 'Attic', 'Hatch', { outRating: 4 }),
   ]
   window.location.hash = '#/review'
   render(<App />)
@@ -238,6 +241,8 @@ test('the list in Review holds every item: unsafe ones first, then room by room,
     ['Unsafe 0 of 1 decided', 'Hallway, Smoke alarm'],
     ['Hallway 0 of 2 decided', 'Hallway, Coat shelf; Hallway, Lamp; Hallway, Door'],
     ['Office 0 of 1 decided', 'Office, Mirror; Office, Desk; Office, Window; Office, Walls'],
+    ['Cellar 1 not entered', 'Cellar, Shelf; Cellar, Lamp'],
+    ['Attic nothing to decide', 'Attic, Hatch'],
   ])
   expect(itemsIn(list().getByRole('region', { name: 'Office' })).slice(1).map(textOf)).toEqual(['Deskno change', 'Windowgot better', 'Wallscan’t compare'])
 

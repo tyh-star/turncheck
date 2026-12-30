@@ -88,7 +88,7 @@ On the 30 cases the AI matched the person 26 times and the keyword rules 15 time
 
 ### How a suggestion is made
 
-Each item is read twice, in two separate requests. The second reading has its own wording, lists the options in the opposite order and never sees the first answer.
+Each item that needs a label is read twice, in two separate requests. The second reading has its own wording, lists the options in the opposite order and never sees the first answer.
 
 | The two readings | What the review page shows |
 | --- | --- |
@@ -103,9 +103,11 @@ Every AI answer is checked on the server before anyone sees it:
 - Every quoted phrase appears word for word in that item's own notes or age, and at least one comes from the move-out note.
 - The reason has no number that is missing from the record, and nothing about cost, who pays or legal responsibility.
 
+The checks on the reason look for digits and for certain words, so they can't catch every mistake. A person still decides.
+
 An answer that fails is sent back once. If the new answer fails too, that reading has no result. Every rejected answer stays in the AI check log with the reason.
 
-This has caught a real mistake. For official item 17 the AI quoted "5 (excellent)", which is not in the notes. The server rejected the answer, and the next one quoted only words from the notes.
+This has caught a real mistake. For official item 17 the AI quoted "5 (excellent)", which is not in the notes. The server rejected the answer, and the next one quoted only words from the record.
 
 ## Photo check
 
@@ -120,14 +122,14 @@ Each reading is checked on the server before anyone sees it:
 - Every outlined place is inside the photo and covers no more than half of it.
 - Words quoted from the move-out note are in that note, word for word.
 - The text uses none of the three labels and says nothing about cost, who pays or who caused it.
-- Nothing is called new unless the move-in and move-out photos show the same spot.
+- Nothing is called new unless the AI also says that the move-in and move-out photos show the same spot.
 - What the AI says about the photos fits the record. For example, it can't claim the same spot when there is no move-in photo.
 
 An answer that fails is sent back once, as with the labels. Every rejected answer stays in the AI check log. If one reading fails, the app shows the other one and says so. Words added to the note keep the other findings of that item. When its old words or a photo change, the findings are cleared.
 
 ### How well it works
 
-A person marked 18 photos before any AI saw them. Then the finished photo check ran once on each photo.
+A person marked 18 photos before the photo check saw them. Then the finished check ran once on each photo.
 
 - It found 25 of 29 marked places.
 - It pointed to 39 places. 21 of them matched a mark and 18 did not.
@@ -156,7 +158,7 @@ An AI assistant (Codex) wrote 30 new cases. One person labelled them before the 
 
 The AI disagreed with the person on 3 cases (C03, C24 and C27).
 
-In 4 of the 8 cases with the same rating there was a new problem. Three of the four new problems got a matching label. For the fourth, C01, both readings saw it but gave different labels, so the app left it to the person. There were no false alarms. The keyword rules always answer "no change" there, so they found none.
+In 4 of the 8 cases with the same rating there was a new problem. The AI found three of them. For the fourth, C01, both readings saw a new problem but gave it different labels, so the app left it to the person. There were no false alarms. The keyword rules always answer "no change" there, so they found none. These 8 cases test only whether something is new, not which label fits.
 
 On the 20 official items the AI was no better than the keyword rules. Both matched the person on 17. That is not a blind test: the keyword rules were written with these items in view, and we used them while building the tool. Still, the rules missed the new chip in the sink, because the rating there stayed the same. The AI found it.
 
@@ -166,7 +168,7 @@ Limits: the cases are made up, only one person labelled them, and 30 is a small 
 
 ### Run your own cases
 
-`.\start.cmd evaluate path\to\cases.csv` sends your own cases through the same service, prompts and checks as the app. The Evaluation page shows the scored results. The file formats are in [evals/README.md](evals/README.md).
+`.\start.cmd evaluate path\to\cases.csv path\to\new-folder` sends your own cases through the same service, prompts and checks as the app and writes the answers to that folder. The Evaluation page keeps showing our results from `evals`. The file formats are in [evals/README.md](evals/README.md).
 
 ### Test the photo check on your own photos
 
@@ -182,7 +184,7 @@ This prepares a new inspection from a workbook, adds the demo photos and starts 
 node scripts/demo-setup.mjs "path\to\workbook.xlsx"
 ```
 
-The workbook needs a Move-in and a Move-out tab. The script uses the same HTTP endpoints as the screens. It leaves the Entrance room empty and decides no label. Each run gets its own folder in `demo-data`. Stop a running TurnCheck first, or add `--port 8081`.
+On macOS or Linux, build the app first with the command under "Start it". The workbook needs a Move-in and a Move-out tab. The script uses the same HTTP endpoints as the screens. It leaves the move-out of the Entrance empty, photos included, and decides no label. Each run gets its own folder in `demo-data`. Stop a running TurnCheck first, or add `--port 8081`.
 
 To import the workbook yourself, start the app on a new folder and choose the workbook on the first page. Then let the script add the rest to the running app:
 
@@ -194,9 +196,9 @@ To import the workbook yourself, start the app on a new folder and choose the wo
 node scripts/demo-setup.mjs "path\to\workbook.xlsx" --after-import
 ```
 
-The script changes nothing if the record doesn't match the workbook or already has entries or photos.
+The script changes nothing if the rooms and items of the record don't match the workbook, or if the record already has entries or photos.
 
-Every item has a move-in and a move-out photo, except item 22 (Bedroom, Walls). It has no move-in photo, because its move-in record says "Not checked, boxes in the way".
+There are demo photos of both dates for every item, except item 22 (Bedroom, Walls). It has no move-in photo, because its move-in record says "Not checked, boxes in the way".
 
 The photos are stand-ins. They are real photographs by 20 photographers and organizations, but they show other places, not the made-up apartment in the sample data. For 10 items the two photos even show different places. [demo/photos/SOURCES.md](demo/photos/SOURCES.md) says what each pair really shows. The report lists the photographers and licences of the photos in it, from `demo/photos/credits.json`.
 
@@ -226,7 +228,7 @@ This runs the server tests and the screen tests. They don't call the Claude API.
 - Two photos can be compared only if they show the same spot, and the check often doesn't recognize that: only in 3 of 13 demo pairs from the same place.
 - The label test is small: 30 made-up cases, labelled by one person.
 - One apartment at a time and no sign-in, which the brief allows. One user at a time, English only.
-- Without internet or an API key there are no suggestions. Everything else works.
+- Without internet or an API key there are no label suggestions and no photo checks. Everything else works once the app is built.
 
 ## What is made up, and what is real
 
@@ -240,6 +242,15 @@ Claude Code wrote the code. Codex wrote the test cases, the keyword rules and bo
 
 The video is spoken by a person. OpenAI's GPT wrote most of the words and Claude the rest. The pictures come from a script that clicks through the running app, with live AI answers. Waiting time is cut, and what was entered off camera is marked. Claude wrote the script, cut the pictures, reduced the noise in the voice and added the subtitles.
 
-Libraries: Java 21, Spring Boot, Apache POI, H2, the Anthropic Java SDK, React, TypeScript, Vite and Tailwind CSS.
+### Third-party libraries
 
-Font: Instrument Sans, under the SIL Open Font License 1.1.
+| Used directly | Its licence |
+| --- | --- |
+| Spring Boot, Apache POI, Apache Commons CSV, metadata-extractor, Anthropic Java SDK, TypeScript | Apache License 2.0 |
+| H2 Database | Mozilla Public License 2.0 or Eclipse Public License 1.0 |
+| React, Vite, Tailwind CSS | MIT License |
+| Instrument Sans, the font, from Fontsource | SIL Open Font License 1.1 |
+| For tests: JUnit | Eclipse Public License 2.0 |
+| For tests: Vitest, Testing Library, jsdom | MIT License |
+
+The versions are in `pom.xml` and `frontend/package-lock.json`. The lock file also names the licence of every frontend package. The photos have their own licences, listed in [demo/photos/SOURCES.md](demo/photos/SOURCES.md) and [evals/photos/SOURCES.md](evals/photos/SOURCES.md).

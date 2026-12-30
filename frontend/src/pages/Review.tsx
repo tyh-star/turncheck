@@ -100,12 +100,13 @@ function Room({ title, items, picked, pick }: { title: string; items: Item[]; pi
   const open = current || title === 'Unsafe'
   const need = items.filter((i) => i.needsDecision)
   const decided = need.filter((i) => i.decision).length
+  const missing = items.filter((i) => i.outcome === null).length
   return (
     <section aria-label={title} style={{ flexGrow: items.length }} className={`min-w-max lg:min-w-0 lg:rounded-[0.65rem] lg:p-1 ${current ? 'lg:bg-desk lg:shadow-sheet' : ''}`}>
       <h2 className="text-base font-normal tracking-normal max-lg:text-[0.85rem]">
         <button type="button" aria-expanded={open} onClick={() => pick((items.find(undecided) ?? items[0]).id)} className="flex w-full items-baseline justify-between gap-3 text-left lg:rounded-ctl lg:px-2 lg:py-[0.7dvh] lg:hover:bg-raised/60">
           <span className={`lg:font-semibold ${title === 'Unsafe' ? 'text-alarm' : 'max-lg:text-soft'}`}>{title}</span>{' '}
-          <span className="text-[0.88rem] whitespace-nowrap text-soft tabular-nums max-lg:hidden">{need.length === 0 ? 'nothing to decide' : `${decided} of ${need.length} decided`}</span>
+          <span className="text-[0.88rem] whitespace-nowrap text-soft tabular-nums max-lg:hidden">{need.length > 0 ? `${decided} of ${need.length} decided` : missing > 0 ? `${missing} not entered` : 'nothing to decide'}</span>
         </button>
       </h2>
       <div className={`flex gap-1 lg:flex-col lg:gap-0 ${open ? '' : 'lg:hidden'}`}>
