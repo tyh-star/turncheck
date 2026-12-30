@@ -22,7 +22,7 @@ const ABOUT_AI = [
   { path: 'evaluation', name: 'Evaluation', needsRecord: false },
 ]
 
-const LINK = 'flex h-14 items-center border-y-2 border-transparent whitespace-nowrap text-soft hover:text-ink aria-[current]:border-b-ink aria-[current]:font-semibold aria-[current]:text-ink'
+const LINK = 'group flex h-14 items-center border-y-2 border-transparent whitespace-nowrap text-soft hover:text-ink aria-[current]:border-b-act aria-[current]:font-semibold aria-[current]:text-ink'
 
 export default function App() {
   const [view, setView] = useState<Inspection | null>(null)
@@ -92,7 +92,7 @@ export default function App() {
             <nav aria-label="Steps" className="flex max-w-full gap-x-6 overflow-x-auto">
               {STEPS.map((step, n) => (
                 <a key={step.path} href={`#/${step.path}`} aria-current={current === step.path ? 'page' : undefined} className={LINK}>
-                  <span aria-hidden="true" className="mr-2 hidden font-normal text-soft sm:inline">{n + 1}</span>
+                  <span aria-hidden="true" className="mr-2 hidden size-6 items-center justify-center rounded-full bg-raised text-[0.82rem] font-semibold text-soft group-aria-[current]:bg-act group-aria-[current]:text-onact sm:inline-flex">{n + 1}</span>
                   <span>{step.name}<span className="hidden sm:inline">{step.more}</span></span>
                 </a>
               ))}
@@ -110,7 +110,7 @@ export default function App() {
       {error && (
         <div className="mx-auto max-w-[86rem] px-5 pt-4 sm:px-10 print:hidden"><ErrorNotice error={error} /></div>
       )}
-      <div className={current === 'review' ? '' : `pb-16 sm:pt-2 print:p-0 ${current === 'report' ? 'min-h-screen bg-panel print:bg-transparent' : ''}`}>
+      <div className={current === 'review' ? '' : `pb-16 sm:pt-2 print:p-0 ${current === 'report' ? 'min-h-screen' : ''}`}>
         {outdated ? <Sheet><p role="status">Loading the inspection…</p></Sheet>
           : current === 'evaluation' ? <Evaluation />
           : !loaded || current === 'move-in' ? <MoveIn />

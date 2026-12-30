@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, photoUrl } from '../api'
-import { Button, Change, ErrorNotice, FILLED, LabelTag, Notice, PageTitle, RatingText, Sheet, UnsafeTag } from '../parts/basics'
+import { Button, ErrorNotice, FILLED, Jump, LabelTag, Notice, PageTitle, RatingText, Sheet, UnsafeTag } from '../parts/basics'
 import { StandInNote } from '../parts/Credits'
 import { Highlighted, NoteText } from '../parts/NoteText'
 import { openFindings, PhotoCheck, savingClears, withWords } from '../parts/PhotoCheck'
@@ -55,7 +55,7 @@ function Desk() {
         item={item}
         onward={!undecided(item) && (
           next ? <Button kind="primary" className="w-full" onClick={() => setPicked(next.id)}>Next: {next.name}</Button>
-            : view.blockers.length === 0 && <a href="#/report" className="flex min-h-11 items-center justify-center rounded-ctl bg-act font-semibold text-onact hover:opacity-90">Go to the report</a>
+            : view.blockers.length === 0 && <a href="#/report" className="flex min-h-11 items-center justify-center rounded-ctl bg-act font-semibold text-onact hover:brightness-90">Go to the report</a>
         )}
       />
       <Strip groups={shown} picked={item} pick={setPicked} />
@@ -70,7 +70,7 @@ function Strip({ groups, picked, pick }: { groups: { title: string; items: Item[
   const strip = useRef<HTMLElement>(null)
   useEffect(() => { strip.current?.querySelector('[aria-current=true]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }) }, [picked.id])
   return (
-    <div className="border-rule max-lg:order-first max-lg:border-b lg:border-t">
+    <div className="border-rule bg-desk max-lg:order-first max-lg:border-b lg:border-t">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 pt-3 lg:px-8 short:pt-2">
         <h1 className="text-[1.05rem]">What changed</h1>
         <p className="text-soft">
@@ -100,7 +100,7 @@ function Thumb({ item, current, onPick }: { item: Item; current: boolean; onPick
   const state = item.decision ? LABEL_WORDS[item.decision.finalLabel] : item.needsDecision ? 'not decided' : 'no label needed'
   return (
     <button type="button" aria-current={current} aria-label={`${item.room}, ${item.name}, ${state}`} title={`${item.room}, ${item.name}`} onClick={onPick} className="group w-[5.6rem] text-left short:w-[4.4rem]">
-      <span className={`relative block h-[3.7rem] overflow-hidden short:h-[2.8rem] rounded-photo bg-raised ${current ? 'outline-[2.5px] outline-offset-2 outline-ink' : 'outline-ink/40 outline-offset-2 group-hover:outline-2'}`}>
+      <span className={`relative block h-[3.7rem] overflow-hidden short:h-[2.8rem] rounded-photo bg-raised ${current ? 'outline-[3px] outline-offset-2 outline-act' : 'outline-ink/40 outline-offset-2 group-hover:outline-2'}`}>
         {photo ? <img src={photoUrl(photo.id)} alt="" loading="lazy" className="size-full object-cover" />
           : <span aria-hidden="true" className="flex size-full items-center justify-center text-[0.75rem] text-soft">No photo</span>}
         {item.unsafe && <span aria-hidden="true" className="absolute top-1 left-1 size-3 rounded-full bg-alarm ring-2 ring-white" />}
@@ -147,20 +147,22 @@ function Stage({ item, onward }: { item: Item; onward: ReactNode }) {
     <article
       aria-labelledby={`item-${item.id}`}
       style={sharedColumns(item)}
-      className={`grid gap-x-6 px-5 py-4 short:py-3 lg:min-h-0 lg:flex-1 lg:[grid-template-columns:var(--both)_23rem] lg:grid-rows-[auto_auto_minmax(12rem,1fr)_auto_auto] short:grid-rows-[auto_auto_minmax(9.5rem,1fr)_auto_auto] lg:overflow-y-auto lg:px-8 ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
+      className={`grid gap-x-6 bg-desk px-5 py-4 lg:bg-transparent lg:px-14 lg:pt-9 lg:pb-7 short:pt-5.5 short:pb-4.5 lg:min-h-0 lg:flex-1 lg:[grid-template-columns:var(--both)_25rem] lg:grid-rows-[auto_auto_minmax(12rem,1fr)_auto_auto] short:grid-rows-[auto_auto_minmax(8rem,1fr)_auto_auto] lg:overflow-y-auto ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 max-lg:col-span-full lg:col-span-2">
+      {/* The white sheet behind the photos and the words about them. */}
+      <div aria-hidden="true" className="-mx-6 -my-4 rounded-sheet bg-desk shadow-sheet short:-my-3 max-lg:hidden lg:col-span-2 lg:col-start-1 lg:row-span-5 lg:row-start-1" />
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 max-lg:col-span-full lg:col-span-2 lg:col-start-1 lg:row-start-1">
         <div>
           <h2 id={`item-${item.id}`} className="text-[1.9rem] short:text-[1.5rem]">{item.name}{item.unsafe && <UnsafeTag />}</h2>
           <p className="text-soft">{item.room}, item {item.number}. Age at move-in: <Age item={item} />{!hasPhotos(item) && '. No photos'}</p>
         </div>
-        <Change from={item.inRating} to={item.outRating} className="text-[2.6rem] short:text-[2rem]" />
+        <Jump from={item.inRating} to={item.outRating} />
       </header>
-      <Side title="Move-in" date={view.moveInDate} note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" size="review" />}>
+      <Side title="Move-in" date={view.moveInDate} note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" size="review" />} className="lg:col-start-1">
         <RatingText rating={item.inRating} missing="No rating" />
       </Side>
       <MoveOutSide item={item} quotes={quotes} />
-      <aside aria-label="Decision" className="flex flex-col gap-5 rounded-ctl bg-panel p-5 short:gap-3 short:p-4 max-lg:col-span-full max-lg:mt-5 lg:col-start-3 lg:row-span-5 lg:row-start-1 lg:overflow-y-auto">
+      <aside aria-label="Decision" className="flex flex-col gap-5 rounded-sheet bg-panel p-5 short:gap-3 short:p-4 max-lg:col-span-full max-lg:mt-5 lg:-my-4 lg:-mr-6 lg:ml-5 lg:bg-desk lg:p-6 lg:shadow-sheet short:lg:-my-3 lg:col-start-3 lg:row-span-5 lg:row-start-1 lg:overflow-y-auto">
         {item.needsDecision ? <Decide item={item} />
           : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
           : item.outcome === null ? <p><strong>Not rated yet.</strong> Rate it on the move-out page.</p>
@@ -248,7 +250,7 @@ function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
   )
   return (
     <>
-      <Side title="Move-out" date={view.moveOutDate} note={note} photos={<PhotoRow item={item} date="MOVE_OUT" size="review" findings={openFindings(item)} />}>
+      <Side title="Move-out" date={view.moveOutDate} note={note} photos={<PhotoRow item={item} date="MOVE_OUT" size="review" findings={openFindings(item)} />} className="lg:col-start-2">
         <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
       </Side>
       <PhotoCheck
@@ -314,7 +316,7 @@ function Decide({ item }: { item: Item }) {
               aria-pressed={decision?.finalLabel === c}
               onClick={() => choose(c)}
               title={compact && c !== 'NO_NEW_ISSUE' ? LABEL_MEANINGS[c] : undefined}
-              className={`min-h-11 rounded-ctl border border-line px-3 py-1.5 hover:border-ink hover:bg-raised disabled:opacity-45 aria-pressed:border-ink aria-pressed:bg-raised ${compact ? 'flex-1 whitespace-nowrap' : 'block w-full text-left'}`}
+              className={`min-h-11 rounded-ctl border border-edge bg-desk px-3 py-1.5 hover:border-ink/50 hover:bg-panel disabled:opacity-45 aria-pressed:border-act aria-pressed:bg-raised ${compact ? 'flex-1 whitespace-nowrap' : 'block w-full text-left'}`}
             >
               <span className="font-semibold">{LABEL_WORDS[c]}</span>
               {!compact && <span className="block text-[0.92rem] leading-snug text-soft">{c === 'NO_NEW_ISSUE' ? 'the note adds nothing to the move-in record' : LABEL_MEANINGS[c]}</span>}

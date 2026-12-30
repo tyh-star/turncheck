@@ -7,8 +7,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'primary' 
 
 export function Button({ kind = 'plain', className = '', ...props }: ButtonProps) {
   const look = {
-    primary: 'border-act bg-act text-onact hover:opacity-90 px-4',
-    plain: 'border-line bg-transparent hover:border-ink hover:bg-raised px-4',
+    primary: 'border-act bg-act text-onact hover:brightness-90 px-4',
+    plain: 'border-edge bg-desk hover:border-ink/50 hover:bg-panel px-4',
     quiet: 'border-transparent underline decoration-line underline-offset-4 hover:decoration-ink px-1',
   }[kind]
   return (
@@ -51,6 +51,20 @@ export function Mark() {
 
 export function UnsafeTag() {
   return <span className="ml-3 inline-block rounded-ctl bg-alarm px-2.5 py-0.5 align-[0.12em] text-[0.95rem] leading-snug font-semibold tracking-normal text-onact">Unsafe</span>
+}
+
+/** Both ratings as large tiles in their colours. Hidden from screen readers, because the ratings are written out beside the photos. */
+export function Jump({ from, to }: { from: number | null; to: number | null }) {
+  const tile = (rating: number | null) => (
+    <span className={`inline-flex size-[1.35em] items-center justify-center rounded-[0.28em] border ${rating === null ? 'border-edge text-soft' : RATING_COLOUR[rating]}`}>{rating ?? '–'}</span>
+  )
+  return (
+    <span aria-hidden="true" className="inline-flex items-center gap-[0.4em] text-[1.9rem] leading-none font-semibold tabular-nums short:text-[1.5rem]">
+      {tile(from)}
+      <svg viewBox="0 0 24 12" className="h-[0.42em] text-soft" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M1 6h21M17 1l5 5-5 5" /></svg>
+      {tile(to)}
+    </span>
+  )
 }
 
 /** Both ratings as one figure. Hidden from screen readers, because the ratings are written out beside the photos. */
@@ -124,7 +138,7 @@ export function ErrorNotice({ error }: { error: ApiError | null }) {
 export function Sheet({ children, paper = false }: { children: ReactNode; paper?: boolean }) {
   return (
     <main
-      className={`mx-auto px-5 py-8 sm:px-10 print:max-w-none print:p-0 ${paper ? 'max-w-[70rem] bg-desk sm:px-14 sm:py-12 sm:shadow-[0_0_0_1px_var(--color-rule)] print:shadow-none' : 'max-w-[86rem]'}`}
+      className={`mx-auto px-5 py-8 sm:px-10 print:max-w-none print:p-0 ${paper ? 'max-w-[70rem] bg-desk sm:px-14 sm:py-12 sm:shadow-sheet print:shadow-none' : 'max-w-[90rem] bg-desk sm:my-8 sm:rounded-sheet sm:shadow-sheet print:m-0 print:shadow-none lg:px-14 lg:py-12'}`}
     >
       {children}
     </main>

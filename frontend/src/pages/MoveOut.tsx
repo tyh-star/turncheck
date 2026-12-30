@@ -28,7 +28,7 @@ export function MoveOut({ room }: { room?: string }) {
 
   return (
     <main className="mx-auto max-w-[30rem] lg:grid lg:max-w-none lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
-      <div className="sticky top-0 z-10 border-b border-rule bg-desk px-4 pt-3 pb-3 lg:border-b-0 lg:pt-5 lg:pl-8">
+      <div className="sticky top-0 z-10 border-b border-rule bg-desk px-4 pt-3 pb-3 lg:border-b-0 lg:bg-transparent lg:pt-7 lg:pl-8">
         <div className="mb-4 hidden lg:block">
           <h1 className="text-[1.35rem]">Move-out entry</h1>
           <p className="mt-1 text-[0.95rem] text-soft tabular-nums">{view.counts.entered} of {view.counts.items} items entered</p>
@@ -59,7 +59,7 @@ export function MoveOut({ room }: { room?: string }) {
                 key={r.name}
                 href={`#/move-out/${encodeURIComponent(r.name)}`}
                 aria-current={r.name === current.name ? 'true' : undefined}
-                className="flex items-center gap-3 rounded-[0.65rem] p-2.5 hover:bg-panel aria-[current]:bg-raised"
+                className="flex items-center gap-3 rounded-[0.65rem] p-2.5 hover:bg-desk/70 aria-[current]:bg-desk aria-[current]:shadow-sheet"
               >
                 {photo
                   ? <img src={photoUrl(photo.id)} alt="" className="h-11 w-14 rounded-photo object-cover" />
@@ -83,13 +83,13 @@ export function MoveOut({ room }: { room?: string }) {
       <div className="lg:px-8">
         {locked && <div className="p-4 lg:px-0"><Notice>The report is final. Reopen it on the Report page to make changes.</Notice></div>}
 
-        <ol key={current.name} className="divide-y divide-rule">
+        <ol key={current.name} className="bg-desk max-lg:divide-y max-lg:divide-rule lg:space-y-6 lg:bg-transparent lg:pt-6">
           {current.items.map((item) => (
-            <li key={item.id}><Entry item={item} locked={locked} /></li>
+            <li key={item.id} className="lg:rounded-sheet lg:bg-desk lg:px-6 lg:shadow-sheet"><Entry item={item} locked={locked} /></li>
           ))}
         </ol>
 
-        <div className="space-y-4 border-t border-rule px-4 py-6 lg:px-0">
+        <div className="space-y-4 border-rule bg-desk px-4 py-6 max-lg:border-t lg:bg-transparent lg:px-0">
           {!locked && <AddItem room={current.name} />}
           <p role="status">
             {current.items.every(done)
@@ -179,7 +179,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
 
   const wentDown = draft.rating !== null && item.inRating !== null && draft.rating < item.inRating
   return (
-    <section aria-labelledby={id + 'name'} style={sharedColumns(item)} className="space-y-4 px-4 py-6 lg:grid lg:[grid-template-columns:var(--both)_23rem] lg:gap-x-6 lg:space-y-0 lg:px-0 lg:pt-4 lg:pb-9">
+    <section aria-labelledby={id + 'name'} style={sharedColumns(item)} className="space-y-4 px-4 py-6 lg:grid lg:[grid-template-columns:var(--both)_23rem] lg:gap-x-6 lg:space-y-0 lg:px-0 lg:pt-5 lg:pb-6">
       <div className="flex items-start justify-between gap-3 lg:col-span-full lg:mb-4">
         <div>
           <h2 id={id + 'name'} className="text-[1.45rem]">{item.name}</h2>
@@ -215,7 +215,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
                   aria-pressed={chosen}
                   onClick={() => change({ ...draft, rating, couldNotCheck: false }, 0)}
                   className={`flex min-h-[4.25rem] flex-col items-center justify-center rounded-ctl border ${
-                    chosen ? RATING_COLOUR[rating] : 'border-line hover:border-ink hover:bg-raised'
+                    chosen ? RATING_COLOUR[rating] : 'border-edge bg-desk hover:border-ink/50 hover:bg-panel'
                   }`}
                 >
                   <span className="text-[1.5rem] leading-none font-semibold tabular-nums">{rating}</span>
@@ -229,7 +229,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
             aria-pressed={draft.couldNotCheck}
             onClick={() => change({ ...draft, rating: null, couldNotCheck: !draft.couldNotCheck }, 0)}
             className={`mt-1.5 min-h-12 w-full rounded-ctl border font-semibold ${
-              draft.couldNotCheck ? 'border-act bg-act text-onact' : 'border-line hover:border-ink hover:bg-raised'
+              draft.couldNotCheck ? 'border-ink bg-ink text-onact' : 'border-edge bg-desk hover:border-ink/50 hover:bg-panel'
             }`}
           >
             Couldn’t check
@@ -246,7 +246,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
             maxLength={2000}
             onChange={(e) => change({ ...draft, note: e.target.value }, 700)}
             onBlur={() => status !== 'held' && void save()}
-            className="mt-1.5 block w-full rounded-ctl border border-line bg-transparent px-3 py-2 text-[1.08rem] font-normal"
+            className="mt-1.5 block w-full rounded-ctl border border-line bg-desk px-3 py-2 text-[1.08rem] font-normal"
           />
         </label>
         {!draft.note.trim() && (wentDown || draft.couldNotCheck) && (

@@ -101,7 +101,7 @@ function Record() {
           <Fact name="Moved out" value={longDate(view.moveOutDate)} />
           <Fact name="Record" value={`${count(view.counts.items, 'item')} in ${count(view.rooms.length, 'room')}`} />
         </dl>
-        <a href="#/move-out" className="flex min-h-12 items-center justify-center rounded-ctl bg-act px-4 font-semibold text-onact hover:opacity-90">Start move-out entry</a>
+        <a href="#/move-out" className="flex min-h-12 items-center justify-center rounded-ctl bg-act px-4 font-semibold text-onact hover:brightness-90">Start move-out entry</a>
         {missing.length > 0 && (
           <p className="text-[0.95rem]">
             <strong>{count(missing.length, 'item')} without a move-in rating:</strong>{' '}
@@ -118,11 +118,11 @@ function Record() {
         {locked && <Notice>The report is final. Reopen it on the Report page to make changes.</Notice>}
         {view.rooms.map((room) => (
           <section key={room.name} aria-labelledby={`room-${room.name}`}>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-rule pb-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <h2 id={`room-${room.name}`} className="text-[1.35rem]">{room.name}</h2>
               {!locked && <AddItem room={room.name} onAdded={setAdded} quiet />}
             </div>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] sm:gap-x-6">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-5">
               {room.items.map((item) => <Tile key={item.id} item={item} locked={locked} />)}
             </ul>
           </section>
@@ -135,8 +135,9 @@ function Record() {
 
 function Tile({ item, locked }: { item: Item; locked: boolean }) {
   return (
-    <li>
+    <li className="rounded-sheet bg-desk p-2.5 shadow-sheet">
       <PhotoEditor item={item} date="MOVE_IN" locked={locked} size="tile" />
+      <div className="px-1 pb-1.5">
       <h3 className="mt-2.5 text-[1.08rem]">{item.name}</h3>
       <p className="mt-1.5 flex items-center gap-2">
         {item.inRating === null ? <span className="font-semibold">Rating missing</span> : (
@@ -145,10 +146,11 @@ function Tile({ item, locked }: { item: Item; locked: boolean }) {
             {RATING_WORDS[item.inRating]}
           </>
         )}
-        <span className="ml-auto text-[0.9rem] text-soft tabular-nums">Item {item.number}</span>
+        <span className="ml-auto text-[0.9rem] whitespace-nowrap text-soft tabular-nums"><span className="max-sm:sr-only">Item </span>{item.number}</span>
       </p>
       <p className="mt-1.5 text-[0.95rem] text-soft">Age: {item.age ? item.age.replaceAll('-', '\u2011') : 'not given'}{item.addedByHand && '. Added in TurnCheck'}</p>
       {item.inNote && <div className="mt-0.5"><NoteText text={item.inNote} /></div>}
+      </div>
     </li>
   )
 }
