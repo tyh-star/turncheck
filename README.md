@@ -1,12 +1,18 @@
 # TurnCheck
 
-TurnCheck compares an apartment at move-in and at move-out. A property manager walks the rooms with a phone, then finishes the report at a desk. The app finds everything that changed and suggests one label for each problem: normal wear, damage or maintenance. The manager makes every final call.
+TurnCheck compares an apartment at move-in and at move-out. A property manager walks the rooms with a phone, then finishes the report at a desk. The app lists every item whose rating changed and flags notes that may describe something new. For each problem it suggests one label: normal wear, damage or maintenance. A person confirms or changes every label.
 
 Suggested labels are not final until a person confirms them. This tool does not decide who pays.
 
 ## Start it
 
-You need Java 21 or newer, Maven 3.9 and Node.js 22 or newer.
+You need a Java JDK 21 or newer, Maven 3.9 and Node.js 22 or newer. To see which versions you have:
+
+```sh
+java -version
+mvn -version
+node --version
+```
 
 On Windows, in PowerShell:
 
@@ -20,7 +26,7 @@ On macOS or Linux:
 mvn -DskipTests package && java -jar target/turncheck.jar
 ```
 
-Then open http://localhost:8080. The first start builds the app. After a code change, use `.\start.cmd rebuild`.
+The first start builds the app, which takes a minute and needs internet. When the app is ready, it prints its address. That is http://localhost:8080, unless you add another port such as `--server.port=8081`. After a code change, use `.\start.cmd rebuild`.
 
 ### The AI
 
@@ -30,19 +36,19 @@ Without a key everything else works, and the app says that suggestions and photo
 
 ### Using a real phone
 
-The app has no sign-in, so only the computer it runs on can open it. On a network you trust, this lets a phone on the same network open it too:
+The app has no sign-in, so normally only the computer it runs on can open it. The next command lets every device on your network open and change the inspection. Use it only on a network you trust:
 
 ```powershell
 .\start.cmd --server.address=0.0.0.0
 ```
 
-Open `http://<this computer's address>:8080` on the phone. Anyone on that network can then open the app.
+Then open `http://<this computer's address>:8080` on the phone.
 
 ## The four steps
 
 1. **Move-in record.** Choose an Excel workbook with a Move-in tab. The record appears by room, missing ratings are flagged, and photos can be added.
 2. **Move-out entry.** One room at a time on a phone: a rating from 1 to 5, a note, a photo, or "Couldn't check". Each entry is saved as it is made. While still in the room, the AI can check a photo and say where to look more closely.
-3. **Review.** What changed, unsafe items first, with both ratings, notes and photos. The words a suggestion relies on are highlighted in the original note.
+3. **Review.** What changed, unsafe items first, with both ratings, notes and photos. The words a suggestion relies on are highlighted in the original note. A decided item shrinks to one line.
 4. **Report.** Ready to print, with photos from both dates. It holds only labels a person chose and can't be finalized while an item is waiting for a decision.
 
 ## Who decides what
@@ -100,7 +106,11 @@ A person marked 18 photos before any AI saw them. Then the finished photo check 
 
 So it misses little and points to too much. It only says where to look, and a person decides.
 
-Limits: one person made the marks, all 18 photos are from one apartment, and they are single photos, so this does not measure how well it compares two dates. The photos, marks, answers and scorer are in [evals/photos](evals/photos). The prompt was written with nine other photos, before this test.
+Limits: one person made the marks, all 18 photos are from one apartment, and they are single photos, so this does not measure how well it compares two dates.
+
+In 10 demo pairs, the two photos show different places. The check called 0 of them the same spot. Ten pairs is a small test, and the list of pairs comes from the photo sources. The one run on all demo pairs is in [evals/photo-pairs](evals/photo-pairs).
+
+The 18 photos, their marks, the answers and the scorer are in [evals/photos](evals/photos). The prompt was written with nine other photos, before this test.
 
 ## Results
 
@@ -115,9 +125,9 @@ An AI assistant (Codex) wrote 30 new cases. One person labelled them before the 
 | Same rating: is there a new problem? | 8 | 7 | 4 |
 | Total | 30 | 26 | 15 |
 
-The AI disagreed with the person on 3 cases (C03, C24 and C27). It sent 1 case to a person (C01): both readings found the new problem but gave it different labels.
+The AI disagreed with the person on 3 cases (C03, C24 and C27).
 
-When the rating stayed the same, the AI found 3 of 4 new problems and raised no false alarms. The keyword rules always answer "no change" there, so they found none.
+In 4 of the 8 cases with the same rating there was a new problem. Three of the four new problems got a matching label. For the fourth, C01, both readings saw it but gave different labels, so the app left it to the person. There were no false alarms. The keyword rules always answer "no change" there, so they found none.
 
 On the 20 official items the AI was no better than the keyword rules. Both matched the person on 17. We used these items while building the tool, so they are not a blind test.
 
@@ -180,6 +190,23 @@ mvn test
 
 This runs the server tests and the screen tests. They don't call the Claude API.
 
-## Built with
+## What doesn't work well
 
-Java 21, Spring Boot, Apache POI, H2, the Anthropic Java SDK, React, TypeScript, Vite and Tailwind CSS.
+- It only knows what people rate, write down or photograph.
+- The photo check points to too much. 18 of its 39 findings matched no mark.
+- Two photos can be compared only if they show the same spot.
+- The label test is small: 30 made-up cases, labelled by one person.
+- One inspection and one user at a time, no sign-in, English only.
+- Without internet or an API key there are no suggestions. Everything else works.
+
+## What is made up, and what is real
+
+The apartment, the tenant and the ratings are the organizer's made-up sample data. The 30 test cases are made up too. The photos are real but show other places.
+
+No AI answer in the app is mocked: every suggestion and every photo finding comes from a live call to Claude. Only the automated tests use prepared answers.
+
+## How it was built
+
+Claude Code wrote the code. Codex wrote the test cases, the keyword rules and both scorers, and tested the app as an independent reviewer. Claude also helped to plan, to find and crop the photos and to write the video script. One person made every decision, labelled the 30 cases and marked the 18 photos.
+
+Libraries: Java 21, Spring Boot, Apache POI, H2, the Anthropic Java SDK, React, TypeScript, Vite and Tailwind CSS.
