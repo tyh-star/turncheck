@@ -1,0 +1,571 @@
+{
+  "photos": 18,
+  "padding": 0.03,
+  "failed_photos": 0,
+  "failed_ids": [],
+  "all": {
+    "counts": {
+      "most_important": {
+        "count": 13,
+        "total": 14
+      },
+      "spots": {
+        "count": 25,
+        "total": 29
+      },
+      "findings": {
+        "count": 21,
+        "total": 39
+      },
+      "empty": {
+        "count": 0,
+        "total": 4
+      }
+    },
+    "box_area_share": {
+      "average": 0.020413410769230766,
+      "largest": 0.11457195
+    },
+    "missed_spots": [
+      {
+        "id": "P04",
+        "index": 1,
+        "spot": [
+          0.134,
+          0.869
+        ]
+      },
+      {
+        "id": "P04",
+        "index": 2,
+        "spot": [
+          0.653,
+          0.596
+        ]
+      },
+      {
+        "id": "P08",
+        "index": 2,
+        "spot": [
+          0.481,
+          0.091
+        ]
+      },
+      {
+        "id": "P16",
+        "index": 2,
+        "spot": [
+          0.249,
+          0.607
+        ]
+      }
+    ],
+    "unmatched_findings": [
+      {
+        "id": "P01",
+        "index": 3,
+        "box": {
+          "x": 0.6953,
+          "y": 0.5482,
+          "w": 0.0352,
+          "h": 0.055
+        },
+        "readings": 2,
+        "seen": "Small white tag with barcode sticking out by bottom trim",
+        "check": "Pull gently to see whether it is loose or stuck."
+      },
+      {
+        "id": "P02",
+        "index": 2,
+        "box": {
+          "x": 0.4219,
+          "y": 0.1001,
+          "w": 0.1133,
+          "h": 0.0367
+        },
+        "readings": 2,
+        "seen": "Rough, dark-specked edge along top of knob's round plate",
+        "check": "Look closely at the edge and try the knob for looseness"
+      },
+      {
+        "id": "P02",
+        "index": 3,
+        "box": {
+          "x": 0.2676,
+          "y": 0.4994,
+          "w": 0.0254,
+          "h": 0.022
+        },
+        "readings": 1,
+        "seen": "Small chip-like mark on the white door frame trim.",
+        "check": "Run a fingertip over it to feel for a chip."
+      },
+      {
+        "id": "P04",
+        "index": 1,
+        "box": {
+          "x": 0.5225,
+          "y": 0.5031,
+          "w": 0.0576,
+          "h": 0.0744
+        },
+        "readings": 2,
+        "seen": "Grey oblong patch on lower door, below between the two panels",
+        "check": "Touch for residue or missing paint; try wiping it"
+      },
+      {
+        "id": "P04",
+        "index": 3,
+        "box": {
+          "x": 0.6982,
+          "y": 0.232,
+          "w": 0.1436,
+          "h": 0.1099
+        },
+        "readings": 2,
+        "seen": "Faint dark smudges on door below the right panel",
+        "check": "Look up close and try wiping with a damp cloth"
+      },
+      {
+        "id": "P06",
+        "index": 1,
+        "box": {
+          "x": 0.8262,
+          "y": 0.0366,
+          "w": 0.0586,
+          "h": 0.0782
+        },
+        "readings": 2,
+        "seen": "Ragged edge at right end of white ledge above vent",
+        "check": "Touch the ledge end; look for loose or flaking edges."
+      },
+      {
+        "id": "P08",
+        "index": 1,
+        "box": {
+          "x": 0.3037,
+          "y": 0.293,
+          "w": 0.0928,
+          "h": 0.2052
+        },
+        "readings": 2,
+        "seen": "Orange-brown marks around the slots of both outlet sockets.",
+        "check": "Look closely at the slots; do not touch or insert anything."
+      },
+      {
+        "id": "P10",
+        "index": 1,
+        "box": {
+          "x": 0.3203,
+          "y": 0.6288,
+          "w": 0.0625,
+          "h": 0.0428
+        },
+        "readings": 2,
+        "seen": "Small grey marks on left door, below the slats",
+        "check": "Wipe the spot and feel whether the surface is smooth"
+      },
+      {
+        "id": "P10",
+        "index": 2,
+        "box": {
+          "x": 0.5645,
+          "y": 0.8303,
+          "w": 0.0429,
+          "h": 0.0244
+        },
+        "readings": 1,
+        "seen": "Irregular spot at bottom edge of right door, near gap",
+        "check": "Feel the bottom edge for chips or loose material"
+      },
+      {
+        "id": "P11",
+        "index": 1,
+        "box": {
+          "x": 0.374,
+          "y": 0.116,
+          "w": 0.041,
+          "h": 0.7021
+        },
+        "readings": 1,
+        "seen": "Dark narrow gap along the left edge of the middle door.",
+        "check": "Open and close the middle door; see whether it sits flush."
+      },
+      {
+        "id": "P12",
+        "index": 1,
+        "box": {
+          "x": 0.4668,
+          "y": 0.1465,
+          "w": 0.0703,
+          "h": 0.2809
+        },
+        "readings": 2,
+        "seen": "Split, lifting strip along wall beside the tiled column",
+        "check": "Press the strip; see if it is loose or open behind"
+      },
+      {
+        "id": "P12",
+        "index": 2,
+        "box": {
+          "x": 0.9063,
+          "y": 0.8791,
+          "w": 0.0732,
+          "h": 0.0757
+        },
+        "readings": 2,
+        "seen": "Dark gap and ragged material at baseboard end, bottom right",
+        "check": "Look closely and touch for loose pieces or softness"
+      },
+      {
+        "id": "P12",
+        "index": 3,
+        "box": {
+          "x": 0.2979,
+          "y": 0.1893,
+          "w": 0.039,
+          "h": 0.0622
+        },
+        "readings": 2,
+        "seen": "Dark spot where tub rim corner meets the wall tile",
+        "check": "Check the seal here for gaps or dark buildup"
+      },
+      {
+        "id": "P16",
+        "index": 1,
+        "box": {
+          "x": 0.4443,
+          "y": 0.5372,
+          "w": 0.337,
+          "h": 0.0611
+        },
+        "readings": 2,
+        "seen": "Ragged gap and loose slivers under bottom trim, above floor tile",
+        "check": "Press the trim and floor edge; see if pieces lift."
+      },
+      {
+        "id": "P16",
+        "index": 3,
+        "box": {
+          "x": 0.1123,
+          "y": 0.3761,
+          "w": 0.0264,
+          "h": 0.1587
+        },
+        "readings": 2,
+        "seen": "Narrow dark vertical slot in panel below left cabinet door",
+        "check": "Look into the slot and check whether the panel moves."
+      },
+      {
+        "id": "P17",
+        "index": 1,
+        "box": {
+          "x": 0.3955,
+          "y": 0.464,
+          "w": 0.0391,
+          "h": 0.116
+        },
+        "readings": 2,
+        "seen": "Small thin lines on the door's left edge, about mid-height.",
+        "check": "Run a finger along the edge for chips or scratches."
+      },
+      {
+        "id": "P18",
+        "index": 2,
+        "box": {
+          "x": 0.3672,
+          "y": 0.4212,
+          "w": 0.0508,
+          "h": 0.2504
+        },
+        "readings": 2,
+        "seen": "Ragged, chipped edge along the column's left corner, mid to low.",
+        "check": "Run a finger along the corner for loose or missing material."
+      },
+      {
+        "id": "P18",
+        "index": 3,
+        "box": {
+          "x": 0.5879,
+          "y": 0.3663,
+          "w": 0.0312,
+          "h": 0.1221
+        },
+        "readings": 2,
+        "seen": "Rough dark crack on the column's right edge at mid height.",
+        "check": "Touch the edge for a split, gap or lifting material."
+      }
+    ]
+  },
+  "readings_2": {
+    "counts": {
+      "most_important": {
+        "count": 11,
+        "total": 14
+      },
+      "spots": {
+        "count": 23,
+        "total": 29
+      },
+      "findings": {
+        "count": 19,
+        "total": 34
+      },
+      "empty": {
+        "count": 1,
+        "total": 4
+      }
+    },
+    "box_area_share": {
+      "average": 0.019122612058823523,
+      "largest": 0.10434971
+    },
+    "missed_spots": [
+      {
+        "id": "P04",
+        "index": 1,
+        "spot": [
+          0.134,
+          0.869
+        ]
+      },
+      {
+        "id": "P04",
+        "index": 2,
+        "spot": [
+          0.653,
+          0.596
+        ]
+      },
+      {
+        "id": "P08",
+        "index": 1,
+        "spot": [
+          0.481,
+          0.645
+        ]
+      },
+      {
+        "id": "P08",
+        "index": 2,
+        "spot": [
+          0.481,
+          0.091
+        ]
+      },
+      {
+        "id": "P10",
+        "index": 1,
+        "spot": [
+          0.52,
+          0.672
+        ]
+      },
+      {
+        "id": "P16",
+        "index": 2,
+        "spot": [
+          0.249,
+          0.607
+        ]
+      }
+    ],
+    "unmatched_findings": [
+      {
+        "id": "P01",
+        "index": 3,
+        "box": {
+          "x": 0.6953,
+          "y": 0.5482,
+          "w": 0.0352,
+          "h": 0.055
+        },
+        "readings": 2,
+        "seen": "Small white tag with barcode sticking out by bottom trim",
+        "check": "Pull gently to see whether it is loose or stuck."
+      },
+      {
+        "id": "P02",
+        "index": 2,
+        "box": {
+          "x": 0.4219,
+          "y": 0.1001,
+          "w": 0.1133,
+          "h": 0.0367
+        },
+        "readings": 2,
+        "seen": "Rough, dark-specked edge along top of knob's round plate",
+        "check": "Look closely at the edge and try the knob for looseness"
+      },
+      {
+        "id": "P04",
+        "index": 1,
+        "box": {
+          "x": 0.5225,
+          "y": 0.5031,
+          "w": 0.0576,
+          "h": 0.0744
+        },
+        "readings": 2,
+        "seen": "Grey oblong patch on lower door, below between the two panels",
+        "check": "Touch for residue or missing paint; try wiping it"
+      },
+      {
+        "id": "P04",
+        "index": 3,
+        "box": {
+          "x": 0.6982,
+          "y": 0.232,
+          "w": 0.1436,
+          "h": 0.1099
+        },
+        "readings": 2,
+        "seen": "Faint dark smudges on door below the right panel",
+        "check": "Look up close and try wiping with a damp cloth"
+      },
+      {
+        "id": "P06",
+        "index": 1,
+        "box": {
+          "x": 0.8262,
+          "y": 0.0366,
+          "w": 0.0586,
+          "h": 0.0782
+        },
+        "readings": 2,
+        "seen": "Ragged edge at right end of white ledge above vent",
+        "check": "Touch the ledge end; look for loose or flaking edges."
+      },
+      {
+        "id": "P08",
+        "index": 1,
+        "box": {
+          "x": 0.3037,
+          "y": 0.293,
+          "w": 0.0928,
+          "h": 0.2052
+        },
+        "readings": 2,
+        "seen": "Orange-brown marks around the slots of both outlet sockets.",
+        "check": "Look closely at the slots; do not touch or insert anything."
+      },
+      {
+        "id": "P10",
+        "index": 1,
+        "box": {
+          "x": 0.3203,
+          "y": 0.6288,
+          "w": 0.0625,
+          "h": 0.0428
+        },
+        "readings": 2,
+        "seen": "Small grey marks on left door, below the slats",
+        "check": "Wipe the spot and feel whether the surface is smooth"
+      },
+      {
+        "id": "P12",
+        "index": 1,
+        "box": {
+          "x": 0.4668,
+          "y": 0.1465,
+          "w": 0.0703,
+          "h": 0.2809
+        },
+        "readings": 2,
+        "seen": "Split, lifting strip along wall beside the tiled column",
+        "check": "Press the strip; see if it is loose or open behind"
+      },
+      {
+        "id": "P12",
+        "index": 2,
+        "box": {
+          "x": 0.9063,
+          "y": 0.8791,
+          "w": 0.0732,
+          "h": 0.0757
+        },
+        "readings": 2,
+        "seen": "Dark gap and ragged material at baseboard end, bottom right",
+        "check": "Look closely and touch for loose pieces or softness"
+      },
+      {
+        "id": "P12",
+        "index": 3,
+        "box": {
+          "x": 0.2979,
+          "y": 0.1893,
+          "w": 0.039,
+          "h": 0.0622
+        },
+        "readings": 2,
+        "seen": "Dark spot where tub rim corner meets the wall tile",
+        "check": "Check the seal here for gaps or dark buildup"
+      },
+      {
+        "id": "P16",
+        "index": 1,
+        "box": {
+          "x": 0.4443,
+          "y": 0.5372,
+          "w": 0.337,
+          "h": 0.0611
+        },
+        "readings": 2,
+        "seen": "Ragged gap and loose slivers under bottom trim, above floor tile",
+        "check": "Press the trim and floor edge; see if pieces lift."
+      },
+      {
+        "id": "P16",
+        "index": 3,
+        "box": {
+          "x": 0.1123,
+          "y": 0.3761,
+          "w": 0.0264,
+          "h": 0.1587
+        },
+        "readings": 2,
+        "seen": "Narrow dark vertical slot in panel below left cabinet door",
+        "check": "Look into the slot and check whether the panel moves."
+      },
+      {
+        "id": "P17",
+        "index": 1,
+        "box": {
+          "x": 0.3955,
+          "y": 0.464,
+          "w": 0.0391,
+          "h": 0.116
+        },
+        "readings": 2,
+        "seen": "Small thin lines on the door's left edge, about mid-height.",
+        "check": "Run a finger along the edge for chips or scratches."
+      },
+      {
+        "id": "P18",
+        "index": 2,
+        "box": {
+          "x": 0.3672,
+          "y": 0.4212,
+          "w": 0.0508,
+          "h": 0.2504
+        },
+        "readings": 2,
+        "seen": "Ragged, chipped edge along the column's left corner, mid to low.",
+        "check": "Run a finger along the corner for loose or missing material."
+      },
+      {
+        "id": "P18",
+        "index": 3,
+        "box": {
+          "x": 0.5879,
+          "y": 0.3663,
+          "w": 0.0312,
+          "h": 0.1221
+        },
+        "readings": 2,
+        "seen": "Rough dark crack on the column's right edge at mid height.",
+        "check": "Touch the edge for a split, gap or lifting material."
+      }
+    ]
+  }
+}
