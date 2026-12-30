@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from './api'
-import { Button, ErrorNotice, Sheet } from './parts/basics'
+import { Button, ErrorNotice, Mark, Sheet } from './parts/basics'
 import { CheckLog } from './pages/CheckLog'
 import { Evaluation } from './pages/Evaluation'
 import { MoveIn } from './pages/MoveIn'
@@ -21,6 +21,8 @@ const ABOUT_AI = [
   { path: 'check-log', name: 'AI check log', needsRecord: true },
   { path: 'evaluation', name: 'Evaluation', needsRecord: false },
 ]
+
+const LINK = 'flex h-14 items-center border-y-2 border-transparent whitespace-nowrap text-soft hover:text-ink aria-[current]:border-b-ink aria-[current]:font-semibold aria-[current]:text-ink'
 
 export default function App() {
   const [view, setView] = useState<Inspection | null>(null)
@@ -66,7 +68,7 @@ export default function App() {
 
   if (!state) {
     return (
-      <Sheet className="mt-6">
+      <Sheet>
         {error ? (
           <div className="space-y-4">
             <ErrorNotice error={error} />
@@ -83,31 +85,22 @@ export default function App() {
   const outdated = (current === 'review' || current === 'report') && loadedFor !== current
   return (
     <InspectionContext value={state}>
-      <header className="bg-ink text-white print:hidden">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-8 px-5 sm:px-10">
-          <a href="#/move-in" className="py-2.5 font-serif text-xl font-semibold">TurnCheck</a>
+      <header className="border-b border-rule bg-desk print:hidden">
+        <div className="flex flex-wrap items-center gap-x-10 px-5 sm:px-8">
+          <a href="#/move-in" className="flex h-14 items-center gap-2.5 text-[1.2rem] font-semibold tracking-[-0.02em]"><Mark />TurnCheck</a>
           {loaded && (
-            <nav aria-label="Steps" className="-mx-2 flex max-w-full overflow-x-auto">
-              {STEPS.map((step) => (
-                <a
-                  key={step.path}
-                  href={`#/${step.path}`}
-                  aria-current={current === step.path ? 'page' : undefined}
-                  className="min-h-11 border-b-4 border-transparent px-2 pt-2.5 whitespace-nowrap text-white/80 hover:text-white aria-[current]:border-marker aria-[current]:font-semibold aria-[current]:text-white sm:px-3"
-                >
-                  {step.name}<span className="hidden sm:inline">{step.more}</span>
+            <nav aria-label="Steps" className="flex max-w-full gap-x-6 overflow-x-auto">
+              {STEPS.map((step, n) => (
+                <a key={step.path} href={`#/${step.path}`} aria-current={current === step.path ? 'page' : undefined} className={LINK}>
+                  <span aria-hidden="true" className="mr-2 hidden font-normal text-soft sm:inline">{n + 1}</span>
+                  <span>{step.name}<span className="hidden sm:inline">{step.more}</span></span>
                 </a>
               ))}
             </nav>
           )}
-          <nav aria-label="About the AI" className="ml-auto hidden gap-6 lg:flex">
+          <nav aria-label="About the AI" className="ml-auto hidden gap-x-6 lg:flex">
             {ABOUT_AI.filter((page) => loaded || !page.needsRecord).map((page) => (
-              <a
-                key={page.path}
-                href={`#/${page.path}`}
-                aria-current={current === page.path ? 'page' : undefined}
-                className="min-h-11 border-b-4 border-transparent pt-2.5 text-white/80 hover:text-white aria-[current]:border-marker aria-[current]:text-white"
-              >
+              <a key={page.path} href={`#/${page.path}`} aria-current={current === page.path ? 'page' : undefined} className={LINK}>
                 {page.name}
               </a>
             ))}
@@ -115,9 +108,9 @@ export default function App() {
         </div>
       </header>
       {error && (
-        <div className="mx-auto max-w-[1180px] px-5 pt-4 print:hidden"><ErrorNotice error={error} /></div>
+        <div className="mx-auto max-w-[86rem] px-5 pt-4 sm:px-10 print:hidden"><ErrorNotice error={error} /></div>
       )}
-      <div className="pb-16 sm:pt-6 print:p-0">
+      <div className={current === 'review' ? '' : `pb-16 sm:pt-2 print:p-0 ${current === 'report' ? 'min-h-screen bg-panel print:bg-transparent' : ''}`}>
         {outdated ? <Sheet><p role="status">Loading the inspection…</p></Sheet>
           : current === 'evaluation' ? <Evaluation />
           : !loaded || current === 'move-in' ? <MoveIn />
@@ -125,7 +118,7 @@ export default function App() {
           : current === 'review' ? <Review />
           : current === 'report' ? <Report />
           : current === 'check-log' ? <CheckLog />
-          : <Sheet><p>This page doesn’t exist. <a className="text-pen underline" href="#/move-in">Go to the move-in record</a>.</p></Sheet>}
+          : <Sheet><p>This page doesn’t exist. <a className="underline" href="#/move-in">Go to the move-in record</a>.</p></Sheet>}
       </div>
     </InspectionContext>
   )

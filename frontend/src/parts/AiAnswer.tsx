@@ -31,8 +31,8 @@ export function AiAnswer({ raw }: { raw: unknown }) {
         : answer && isText(answer.label) ? <Label answer={answer} label={answer.label} />
         : <p>This answer doesn’t have the form that was asked for.</p>}
       <details>
-        <summary className="w-fit text-pen">Show the raw answer</summary>
-        <pre className="mt-2 border border-rule bg-tint p-3 text-[0.88rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
+        <summary className="w-fit underline decoration-line underline-offset-4">Show the raw answer</summary>
+        <pre className="mt-2 border border-rule bg-raised p-3 text-[0.88rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
           {typeof raw === 'string' ? raw : JSON.stringify(raw, null, 2)}
         </pre>
       </details>
@@ -46,7 +46,7 @@ function Label({ answer, label }: { answer: Fields; label: string }) {
     <>
       <p><span className="text-soft">Label:</span> <strong>{LABELS[label] ?? `“${label}”`}</strong></p>
       {isText(answer.reason) && <p><span className="text-soft">Reason:</span> {answer.reason}</p>}
-      {quotes.length > 0 && <p><span className="text-soft">Quoted words:</span> <span className="font-serif">{quotes.map((q) => `“${q}”`).join(', ')}</span></p>}
+      {quotes.length > 0 && <p><span className="text-soft">Quoted words:</span> <span>{quotes.map((q) => `“${q}”`).join(', ')}</span></p>}
     </>
   )
 }
@@ -62,7 +62,7 @@ function Places({ answer, findings }: { answer: Fields; findings: Fields[] }) {
               <strong>{isText(f.seen) ? f.seen : 'It didn’t say what it saw.'}</strong>
               {isText(f.photo) && !/_1$/.test(f.photo) && <span className="text-soft"> (photo {f.photo.match(/\d+$/)?.[0]})</span>}
               {isText(f.check) && <> <span className="text-soft">Check:</span> {f.check}</>}
-              {isText(f.note_quote) && <> <span className="text-soft">Quoted from the note:</span> <span className="font-serif">“{f.note_quote}”</span></>}
+              {isText(f.note_quote) && <> <span className="text-soft">Quoted from the note:</span> <span>“{f.note_quote}”</span></>}
             </li>
           ))}
         </ol>

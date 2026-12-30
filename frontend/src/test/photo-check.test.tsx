@@ -59,7 +59,7 @@ test('nothing is sent to the AI before the button is pressed', async () => {
   saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')] })]
   const user = open('move-out/Hallway')
   const button = await screen.findByRole('button', { name: 'Check photo of Coat shelf with AI' })
-  expect(screen.getByText('The photos and notes are sent to the AI.')).toBeTruthy()
+  expect(screen.getByText(/The photos and notes are sent to the AI\./)).toBeTruthy()
   expect(sent).toEqual([])
   await user.click(button)
   await waitFor(() => expect(sent.map((s) => s.url)).toEqual(['/api/items/1/photo-check']))
@@ -185,11 +185,11 @@ test('Review shows where to look, what to check and what the note already says',
 test('in Review, an added finding becomes a note and the item gets a label like any other', async () => {
   saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')], photoCheck: checked([finding(1, 'a', 'Bracket hangs down')]) })]
   const user = open('review')
-  await screen.findByRole('heading', { name: /^No change, with photos/ })
+  await screen.findByRole('heading', { name: /^No change/ })
   await user.click(screen.getByRole('button', { name: 'Add finding 1 of Coat shelf to the note' }))
   expect(sent).toEqual([])
   await user.click(screen.getByRole('button', { name: 'Save note' }))
-  await screen.findByRole('heading', { name: /^Same rating, with a move-out note/ })
+  await screen.findByRole('heading', { name: /^Same rating, new note/ })
   expect(sent[0].body).toEqual({ rating: 4, note: 'Bracket hangs down', couldNotCheck: false, addedFindings: [1] })
   expect(screen.getByText('Words were added to this note after a photo check.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Suggest a label for Coat shelf' })).toBeTruthy()
@@ -204,19 +204,20 @@ test('the report never shows a finding, only how many are open, and can still be
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Finalize report' }).disabled).toBe(false)
 })
 
-test('Review says once what the highlighted words are', async () => {
+test('Review says what the underlined words are once there are any', async () => {
   const reading = (number: number) => ({ number, status: 'LABELLED', label: 'DAMAGE', reason: 'It is bent.', quotes: ['Bent'], message: null, rejectedAnswers: 0 })
   const suggestion = { id: 1, status: 'SUGGESTED', label: 'DAMAGE', message: null, model: 'test', createdAt: '2026-01-02T10:00:00Z', readings: [reading(1), reading(2)] } as unknown as Item['suggestion']
-  const said = 'Highlighted words are the first reading’s evidence.'
-  saved = [1, 2].map((n) => item(n, 'Hallway', `Lamp ${n}`, { outRating: 2, outNote: 'Bent' }))
+  const said = 'Underlined words are the first reading’s evidence.'
+  saved = [item(1, 'Hallway', 'Lamp', { outRating: 2, outNote: 'Bent' })]
   open('review')
   await screen.findByRole('heading', { name: /^Got worse/ })
   expect(screen.queryByText(said)).toBeNull()
   cleanup()
   saved = saved.map((i) => ({ ...i, suggestion }))
   open('review')
-  expect(await screen.findAllByText('Two readings agree.')).toHaveLength(2)
-  expect(screen.getAllByText(said)).toHaveLength(1)
+  expect(await screen.findByText('Two readings agree.')).toBeTruthy()
+  expect(screen.getByText(said)).toBeTruthy()
+  expect([...document.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Bent'])
 })
 
 test('a missing reading, a failed check and a missing key are all said plainly', async () => {
@@ -226,8 +227,11 @@ test('a missing reading, a failed check and a missing key are all said plainly',
     item(2, 'Hallway', 'Lamp', { ...photos, photoCheck: checked([], { status: 'FAILED', view: null, message: 'The API could not be reached.' }) }),
     item(3, 'Hallway', 'Door', { ...photos, photoCheck: checked([]) }),
   ]
-  open('review')
-  const region = async (name: string) => (await screen.findByRole('region', { name: `Photo check of ${name}` })).textContent!
+  let user = open('review')
+  const region = async (name: string) => {
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^Hallway, ${name}`) }))
+    return screen.getByRole('region', { name: `Photo check of ${name}` }).textContent!
+  }
   expect(await region('Coat shelf')).toContain('Only one of the two readings gave a result. The other one: The AI did not answer in time.')
   expect(await region('Coat shelf')).not.toContain('Only one reading saw this')
   expect(await region('Lamp')).toContain('The photo check failed: there is no result.The API could not be reached.Try again')
@@ -236,7 +240,7 @@ test('a missing reading, a failed check and a missing key are all said plainly',
   cleanup()
   saved = [item(1, 'Hallway', 'Coat shelf', photos)]
   more = { ai: { available: false, model: '', running: false, done: 0, total: 0, waiting: 0 } }
-  open('review')
+  user = open('review')
   expect(await region('Coat shelf')).toBe('The photo check is unavailable because no API key is set.')
 })
 

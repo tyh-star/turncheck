@@ -4,10 +4,10 @@ import { useAction } from '../state'
 import { RATING_WORDS } from '../words'
 import { Button, ErrorNotice } from './basics'
 
-const FIELD = 'mt-1 block w-full min-h-11 rounded-[3px] border border-ink/55 bg-paper px-3 py-2'
+const FIELD = 'mt-1 block w-full min-h-11 rounded-ctl border border-line bg-transparent px-3 py-2'
 
 /** Adds an item to a room. Without a room, the form also asks for the name of a new one. */
-export function AddItem({ room, onAdded }: { room?: string; onAdded?: (name: string) => void }) {
+export function AddItem({ room, onAdded, quiet = false }: { room?: string; onAdded?: (name: string) => void; quiet?: boolean }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const { run, busy, error, clear } = useAction()
@@ -33,14 +33,14 @@ export function AddItem({ room, onAdded }: { room?: string; onAdded?: (name: str
 
   if (!open) {
     return (
-      <Button onClick={() => { clear(); setOpen(true) }}>
+      <Button kind={quiet ? 'quiet' : 'plain'} className={quiet ? 'min-h-9! text-[0.95rem]' : ''} onClick={() => { clear(); setOpen(true) }}>
         {room ? `Add an item to ${room}` : 'Add an item in a new room'}
       </Button>
     )
   }
   return (
-    <form onSubmit={submit} className="space-y-4 border border-ink/55 bg-tint p-4" aria-label={room ? `Add an item to ${room}` : 'Add an item in a new room'}>
-      <h3 className="font-serif text-xl font-semibold">{room ? `New item in ${room}` : 'New item in a new room'}</h3>
+    <form onSubmit={submit} className="w-full space-y-4 rounded-ctl bg-panel p-5" aria-label={room ? `Add an item to ${room}` : 'Add an item in a new room'}>
+      <h3 className="text-xl font-semibold">{room ? `New item in ${room}` : 'New item in a new room'}</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         {!room && (
           <label htmlFor={id + 'room'} className="font-semibold">

@@ -1,23 +1,36 @@
 @import 'tailwindcss';
 
+/* A small laptop: the photos keep their size, everything around them gives way. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 48rem));
+
 /*
-  Ink on paper. Two colours carry meaning: highlighter for the words a suggestion relied on,
-  and pen blue for what a person decided.
+  White, black and one blue. Blue marks what the AI points to.
+  Each label and each rating has its own colour, and its words say the same.
 */
 @theme {
-  --font-sans: 'Source Sans 3 Variable', 'Segoe UI', sans-serif;
-  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
-  --color-desk: #e9ecee;
-  --color-paper: #ffffff;
-  --color-ink: #1b2330;
-  --color-soft: #525d6b;
-  --color-rule: #c9d0d7;
-  --color-tint: #f4f6f7;
-  --color-pen: #1d3f94;
-  --color-pen-dark: #142e70;
-  --color-marker: #ffe36e;
-  --color-marker-edge: #a87f00;
-  --color-alarm: #a11616;
+  --font-sans: 'Instrument Sans Variable', 'Segoe UI', sans-serif;
+  --color-desk: #ffffff;
+  --color-panel: #f5f5f4;
+  --color-raised: #ececea;
+  --color-mat: #f5f5f4;
+  --color-ink: #17181a;
+  --color-soft: #5f6368;
+  --color-rule: #e2e2df;
+  --color-line: #7f8387;
+  --color-act: #17181a;
+  --color-onact: #ffffff;
+  --color-ai: #1f5fe0;
+  --color-alarm: #bf2419;
+  --color-wear: #47596a;
+  --color-damage: #ad4517;
+  --color-repair: #0f6b5c;
+  --color-same: #4a4d51;
+  --color-poor: #c2560c;
+  --color-fair: #f0b323;
+  --color-good: #4a7f1f;
+  --color-excellent: #157044;
+  --radius-ctl: 0.5rem;
+  --radius-photo: 0.375rem;
 }
 
 @layer base {
@@ -25,8 +38,25 @@
     background: var(--color-desk);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 100%;
     line-height: 1.45;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c9cacb transparent;
+  }
+  /* A large monitor gets larger type and larger photos, not empty space. */
+  @media (min-width: 80rem) {
+    html {
+      font-size: clamp(97%, calc(60% + 0.446vw), 140%);
+    }
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.2;
   }
   button,
   summary {
@@ -36,16 +66,14 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 3px solid var(--color-pen);
+    outline: 2px solid var(--color-ai);
     outline-offset: 2px;
   }
   mark {
-    background: var(--color-marker);
+    background: none;
     color: inherit;
-    box-shadow: 0 2px 0 var(--color-marker-edge);
-    padding: 0 0.08em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    text-decoration: underline 2px var(--color-ai);
+    text-underline-offset: 0.3em;
   }
 }
 
@@ -60,11 +88,20 @@
 @media print {
   @page {
     /* No paper size, so that Letter and A4 both print as chosen. */
-    margin: 16mm 15mm;
+    margin: 14mm 15mm 17mm;
+    @bottom-left {
+      content: 'TurnCheck, move-out inspection';
+      font: 8pt 'Instrument Sans Variable', sans-serif;
+      color: #5f6368;
+    }
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      font: 8pt 'Instrument Sans Variable', sans-serif;
+      color: #5f6368;
+    }
   }
   html {
-    background: #fff;
-    font-size: 10.5pt;
+    font-size: 9.6pt;
   }
   * {
     -webkit-print-color-adjust: exact;

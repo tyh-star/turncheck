@@ -69,7 +69,7 @@ function Marked({ results }: { results: unknown }) {
           {n.quiet === 0 ? 'still pointed to something every time' : `pointed to nothing on ${n.quiet} and to something on ${n.empty - n.quiet}`}.
         </p>
       </div>
-      <table className="border-collapse border-t-2 border-ink text-left">
+      <table className="border-collapse border-t border-rule text-left">
         <tbody>
           {rows.map(([name, value]) => (
             <tr key={name} className="border-b border-rule last:border-b-2 last:border-ink">

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
@@ -11,6 +11,7 @@ let saved: Item[] = []
 
 beforeEach(() => {
   window.scrollTo = () => {}
+  Element.prototype.scrollIntoView = () => {}
   vi.stubGlobal('fetch', async (url: string, options: RequestInit = {}) => {
     const entry = url.match(/^\/api\/items\/(\d+)\/move-out$/)
     if (entry && options.method === 'PUT') {
@@ -28,6 +29,9 @@ afterEach(() => {
 })
 
 const room = () => (screen.getByRole('combobox') as HTMLSelectElement).value
+/** Review shows one item. The others are in the strip. */
+const strip = () => within(screen.getByRole('navigation', { name: 'Items' }))
+const pick = (name: RegExp) => userEvent.click(strip().getByRole('button', { name }))
 const textOf = (element: HTMLElement) => element.textContent!.replace(/\s+/g, ' ')
 
 test('phone entry stays in the room when its last rating is set', async () => {
@@ -97,14 +101,24 @@ test('a missing photo is only pointed out where it matters', async () => {
     item(2, 'Hallway', 'Lamp', { ...worse, outPhotos: [photo('a')] }),
     item(3, 'Hallway', 'Mirror', { ...worse, inPhotos: [photo('b')], outPhotos: [photo('c')] }),
   ]
-  for (const page of ['review', 'report', 'move-out/Hallway']) {
+  const noMoveIn = 'No move-in photo, so the photo can’t show whether this is new.'
+  for (const page of ['report', 'move-out/Hallway']) {
     window.location.hash = `#/${page}`
     render(<App />)
     await screen.findAllByRole('img')
     expect(screen.getAllByText(/No photos/), page).toHaveLength(1)
-    expect(screen.getAllByText('No move-in photo, so the photo can’t show whether this is new.'), page).toHaveLength(1)
+    expect(screen.getAllByText(noMoveIn), page).toHaveLength(1)
     cleanup()
   }
+  window.location.hash = '#/review'
+  render(<App />)
+  await screen.findByRole('article', { name: 'Coat shelf' })
+  const said = () => [screen.queryAllByText(/No photos/).length, screen.queryAllByText(noMoveIn).length]
+  expect(said()).toEqual([1, 0])
+  await pick(/Lamp/)
+  expect(said()).toEqual([0, 1])
+  await pick(/Mirror/)
+  expect(said()).toEqual([0, 0])
 })
 
 const credit = (file: string, more: Partial<PhotoCredit> = {}): PhotoCredit => ({
@@ -157,40 +171,95 @@ test('photos are called stand-ins only when they are', async () => {
   }
 })
 
-test('a decided item is one line in Review until it is shown again or has an open finding', async () => {
+test('Review starts with the first open item, and a decision leads to the next one', async () => {
   const look = { outRating: 2, outNote: 'Bent', outPhotos: [photo('a')] }
   saved = [
     item(1, 'Hallway', 'Coat shelf', { ...look, decision: decided('DAMAGE') }),
     item(2, 'Hallway', 'Lamp', look),
-    item(3, 'Office', 'Desk', { ...look, decision: decided('DAMAGE'), photoCheck: checked([finding(1, 'a', 'Dark smudge')]) }),
+    item(3, 'Office', 'Desk', { ...look, outNote: 'Scratched', decision: decided('NORMAL_WEAR'), photoCheck: checked([finding(1, 'a', 'Dark smudge')]) }),
   ]
   window.location.hash = '#/review'
   render(<App />)
-  const user = userEvent.setup()
-  const heading = (await screen.findByRole('heading', { name: 'Hallway, Coat shelf' })).parentElement!
-  expect(textOf(heading)).toBe('Hallway, Coat shelfDamageShow')
-  expect(screen.getAllByRole('article').map((a) => a.querySelector('h3')!.textContent)).toEqual(['Lamp', 'Desk'])
+  expect((await screen.findByRole('article')).querySelector('h2')!.textContent).toBe('Lamp')
+  expect(screen.getByRole('status').textContent).toBe('2 of 3 decided')
+  expect(strip().getAllByRole('button').map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-current')])).toEqual([
+    ['Hallway, Coat shelf, Damage', 'false'], ['Hallway, Lamp, not decided', 'true'], ['Office, Desk, Normal wear', 'false'],
+  ])
 
-  await user.click(screen.getByRole('button', { name: 'Show Hallway, Coat shelf' }))
-  expect(within(screen.getByRole('article', { name: 'Coat shelf' })).getByText('Bent')).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Hide Hallway, Coat shelf' }))
-  expect(screen.queryByRole('article', { name: 'Coat shelf' })).toBeNull()
+  await pick(/Desk/)
+  const desk = within(screen.getByRole('article', { name: 'Desk' }))
+  expect(desk.getByText('Scratched')).toBeTruthy()
+  expect(desk.getByText('Final label').nextElementSibling!.textContent).toBe('Normal wear')
+  expect(desk.getByText('Dark smudge')).toBeTruthy()
+  await userEvent.click(desk.getByRole('button', { name: 'Next: Lamp' }))
+  expect(screen.getByRole('article', { name: 'Lamp' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
 })
 
-test('the review page has one row of links to its sections, with their counts', async () => {
+test('the strip in Review holds every item, unsafe ones first, with the number in each group', async () => {
   saved = [
-    item(1, 'Hallway', 'Smoke alarm', { outRating: 1, outNote: 'Gone' }),
+    item(1, 'Hallway', 'Door'),
     item(2, 'Hallway', 'Coat shelf', { outRating: 2, outNote: 'Bent' }),
-    item(3, 'Hallway', 'Lamp', { outRating: 3, outNote: 'Dim' }),
-    item(4, 'Office', 'Mirror', { outRating: 4, outNote: 'Chipped' }),
+    item(3, 'Hallway', 'Smoke alarm', { outRating: 1, outNote: 'Gone' }),
+    item(4, 'Hallway', 'Lamp', { outRating: 3, outNote: 'Dim' }),
+    item(5, 'Office', 'Mirror', { outRating: 4, outNote: 'Chipped' }),
+    item(6, 'Office', 'Desk', { outRating: 4 }),
+    item(7, 'Office', 'Window', { outRating: 5 }),
+    item(8, 'Office', 'Walls', { inRating: null, outRating: 3 }),
   ]
   window.location.hash = '#/review'
   render(<App />)
-  const row = await screen.findByRole('navigation', { name: 'Sections' })
-  expect(within(row).getAllByRole('link').map(textOf)).toEqual(['Unsafe 1', 'Got worse 2', 'Same rating 1'])
-  let shown = ''
-  Element.prototype.scrollIntoView = function () { shown = this.querySelector('h2')!.textContent! }
-  await userEvent.click(within(row).getByRole('link', { name: 'Got worse 2' }))
-  expect(shown).toBe('Got worse (2)')
-  expect(window.location.hash).toBe('#/review')
+  await screen.findByRole('article')
+  expect(strip().getAllByRole('region').map((group) => [
+    textOf(within(group).getByRole('heading')), within(group).getAllByRole('button').map((b) => b.getAttribute('title')).join('; '),
+  ])).toEqual([
+    ['Unsafe 1', 'Hallway, Smoke alarm'],
+    ['Got worse 2', 'Hallway, Coat shelf; Hallway, Lamp'],
+    ['Same rating, new note 1', 'Office, Mirror'],
+    ['Can’t be compared 1', 'Office, Walls'],
+    ['Got better 1', 'Office, Window'],
+    ['No change 1', 'Office, Desk'],
+    ['Not entered yet 1', 'Hallway, Door'],
+  ])
+})
+
+test('the place for a move-out photo is there until a photo is added, by click or by drop', async () => {
+  const sent: FormData[] = []
+  const answer = fetch
+  vi.stubGlobal('fetch', async (url: string, options: RequestInit = {}) => {
+    if (url === '/api/items/1/photos') {
+      sent.push(options.body as FormData)
+      saved = [item(1, 'Hallway', 'Coat shelf', { outPhotos: [photo('a')] })]
+    }
+    return answer(url, options)
+  })
+  saved = [item(1, 'Hallway', 'Coat shelf')]
+  window.location.hash = '#/move-out/Hallway'
+  render(<App />)
+  const place = await screen.findByRole('button', { name: 'Add move-out photo of Coat shelf' })
+  expect(place.textContent).toContain('Add photo')
+  expect(screen.queryByRole('button', { name: /with AI$/ })).toBeNull()
+
+  fireEvent.drop(place, { dataTransfer: { files: [new File(['x'], 'shelf.jpg', { type: 'image/jpeg' })] } })
+  await screen.findByRole('img', { name: 'Coat shelf, move-out photo 1' })
+  expect(sent).toHaveLength(1)
+  expect((sent[0].get('file') as File).name).toBe('shelf.jpg')
+  expect(screen.getByRole('button', { name: 'Add move-out photo of Coat shelf' }).textContent).toBe('Add another photo')
+  expect(screen.getByRole('button', { name: 'Check photo of Coat shelf with AI' })).toBeTruthy()
+})
+
+test('an enlarged photo stays on the page, leads to the other date and closes', async () => {
+  // The test browser has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')) }
+  saved = [item(1, 'Hallway', 'Coat shelf', { inPhotos: [photo('a')], outPhotos: [photo('b')] })]
+  window.location.hash = '#/move-out/Hallway'
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Coat shelf, move-out photo 1' }))
+  const large = within(screen.getByRole('dialog', { name: 'Coat shelf, enlarged photo' }))
+  expect(large.getByRole('img', { name: 'Coat shelf, Move-out' }).getAttribute('src')).toContain('/b')
+  fireEvent.click(large.getByRole('button', { name: 'Move-in' }))
+  expect(large.getByRole('img', { name: 'Coat shelf, Move-in' }).getAttribute('src')).toContain('/a')
+  fireEvent.click(large.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

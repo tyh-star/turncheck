@@ -117,10 +117,13 @@ function Shown({ results }: { results: Results }) {
   const { disagreements, sent_to_person: sent, rejected_attempts: rejected, limits } = results
   return (
     <div className="space-y-12">
-      <section>
-        <p className="max-w-[60ch] text-[1.25rem]">
-          On {all.cases} new cases, the AI matched the person on {all.ai}. Keyword rules matched on {all.rules}.
-        </p>
+      <section className="grid items-center gap-x-20 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+        <div>
+          <p className="max-w-[24ch] text-[1.9rem] leading-[1.22] font-semibold tracking-[-0.012em] max-sm:text-[1.5rem]">
+            On {all.cases} new cases, the AI matched the person on {all.ai}. Keyword rules matched on {all.rules}.
+          </p>
+          <p className="mt-4 max-w-[50ch] text-soft">One person labelled the cases before the AI had answered any of them. Then the AI answered all of them in a single run.</p>
+        </div>
         <Table first={`${all.cases} new cases`} lines={[...fresh, all]} />
       </section>
 
@@ -132,7 +135,7 @@ function Shown({ results }: { results: Results }) {
         {rejected.length === 0 && <p className="mt-2">None.</p>}
         {rejected.map((r, n) => (
           <article key={n} className="space-y-2 border-b border-rule py-5">
-            <h3 className="font-serif text-[1.2rem] font-semibold">{itemName(r.id)}</h3>
+            <h3 className="text-[1.2rem] font-semibold">{itemName(r.id)}</h3>
             <p>{REJECTED[r.id]?.(r.check) ?? 'This reading was not used.'}</p>
             <p className="text-soft">What the check reported: {r.check}</p>
             <AiAnswer raw={r.raw_output} />
@@ -142,8 +145,8 @@ function Shown({ results }: { results: Results }) {
 
       <PhotoResults heading={<Heading>Photo check</Heading>} />
 
-      <section className="border-t-4 border-double border-ink pt-6">
-        <h2 className="font-serif text-[1.5rem] font-semibold">Used while building the tool</h2>
+      <section className="border-t border-rule pt-8">
+        <h2 className="text-[1.35rem]">Used while building the tool</h2>
         <p className="max-w-[75ch]">These official items were known while the tool was built, so they are not a blind test.</p>
         <Table first={`${total(used).cases} official items`} lines={[...used, total(used)]} />
         <div className="mt-8 space-y-8">
@@ -168,38 +171,47 @@ const REJECTED: Record<string, (check: string) => string | undefined> = {
 const itemName = (id: string) => (/^O\d+$/.test(id) ? `Item ${id.slice(1)}, official` : id)
 
 function Heading({ children, count: n, small }: { children: ReactNode; count?: number; small?: boolean }) {
-  const size = small ? 'text-[1.2rem]' : 'text-[1.5rem]'
+  const size = small ? 'text-[1.1rem]' : 'text-[1.35rem]'
   const Tag = small ? 'h3' : 'h2'
   return (
-    <Tag className={`border-b-2 border-ink pb-1 font-serif font-semibold ${size}`}>
+    <Tag className={`border-b border-rule pb-1.5 ${size}`}>
       {children}{n !== undefined && <span className="font-normal text-soft"> ({n})</span>}
     </Tag>
   )
 }
 
 function Table({ first, lines }: { first: string; lines: Line[] }) {
-  const cell = 'py-2 pl-6 text-right tabular-nums'
   return (
-    <table className={`mt-4 border-collapse border-t-2 border-ink text-left ${PHONE.table}`}>
+    <table className={`mt-5 w-full border-collapse border-t border-rule text-left ${PHONE.table}`}>
       <thead className={PHONE.head}>
-        <tr className="border-b border-ink align-bottom">
-          <th scope="col" className="py-2 pr-6 font-semibold">{first}</th>
-          <th scope="col" className={`${cell} font-semibold`}>Cases</th>
-          <th scope="col" className={`${cell} font-semibold`}>AI matched the person</th>
-          <th scope="col" className={`${cell} font-semibold`}>Keyword rules matched the person</th>
+        <tr className="border-b border-rule align-bottom">
+          <th scope="col" className="py-2 pr-8 font-semibold">{first}</th>
+          <th scope="col" className="py-2 pr-8 font-semibold">Cases</th>
+          <th scope="col" className="w-[30%] py-2 pr-8 font-semibold">AI matched the person</th>
+          <th scope="col" className="w-[30%] py-2 font-semibold">Keyword rules matched the person</th>
         </tr>
       </thead>
       <tbody className={PHONE.table}>
         {lines.map((l) => (
-          <tr key={l.name} className={`${PHONE.row} ${l.name === 'Total' ? 'border-y-2 border-ink font-semibold' : 'border-b border-rule'}`}>
-            <Cell head wide className={`py-2 pr-6 ${l.name === 'Total' ? 'font-semibold' : 'font-normal max-sm:font-semibold'}`}>{l.name}</Cell>
-            <Cell name="Cases" wide className={cell}>{l.cases}</Cell>
-            <Cell name="AI matched the person" wide className={cell}>{l.ai}</Cell>
-            <Cell name="Keyword rules matched the person" wide className={cell}>{l.rules}</Cell>
+          <tr key={l.name} className={`border-b border-rule ${PHONE.row} ${l.name === 'Total' ? 'font-semibold' : ''}`}>
+            <Cell head wide className={`py-2.5 pr-8 ${l.name === 'Total' ? 'font-semibold' : 'font-normal max-sm:font-semibold'}`}>{l.name}</Cell>
+            <Cell name="Cases" wide className="py-2.5 pr-8 tabular-nums">{l.cases}</Cell>
+            <Cell name="AI matched the person" wide className="py-2.5 pr-8"><Share n={l.ai} of={l.cases} colour="bg-ai" /></Cell>
+            <Cell name="Keyword rules matched the person" wide className="py-2.5 pr-3"><Share n={l.rules} of={l.cases} colour="bg-line" /></Cell>
           </tr>
         ))}
       </tbody>
     </table>
+  )
+}
+
+/** The number, and a bar that shows it as a part of all cases in the row. */
+function Share({ n, of, colour }: { n: number; of: number; colour: string }) {
+  return (
+    <span className="flex items-center gap-3 tabular-nums max-sm:inline-flex">
+      <span className="sm:min-w-[1.4em] sm:text-right">{n}</span>
+      <span aria-hidden="true" className="h-3 min-w-0 flex-1 bg-rule max-sm:w-28 max-sm:flex-none"><span className={`block h-full ${colour}`} style={{ width: `${(100 * n) / Math.max(1, of)}%` }} /></span>
+    </span>
   )
 }
 
@@ -208,7 +220,7 @@ function Cases({ title, rows, small }: { title: string; rows: Case[]; small?: bo
     <section>
       <Heading count={rows.length} small={small}>{title}</Heading>
       {rows.length === 0 && <p className="mt-2">None.</p>}
-      {rows.map((row) => <OneCase key={row.id} row={row} />)}
+      <div className={`grid gap-x-12 ${rows.length > 1 ? 'xl:grid-cols-3' : ''}`}>{rows.map((row) => <OneCase key={row.id} row={row} />)}</div>
     </section>
   )
 }
@@ -216,8 +228,8 @@ function Cases({ title, rows, small }: { title: string; rows: Case[]; small?: bo
 function OneCase({ row }: { row: Case }) {
   const quotes = Array.isArray(row.evidence) ? row.evidence.filter((q) => typeof q === 'string') : []
   return (
-    <article className="grid gap-x-8 gap-y-3 border-b border-rule py-5 md:grid-cols-2">
-      <h4 className="font-serif text-[1.2rem] font-semibold md:col-span-2">
+    <article className="grid content-start gap-x-8 gap-y-3 border-b border-rule py-5 md:max-xl:grid-cols-2">
+      <h4 className="text-[1.2rem] font-semibold md:max-xl:col-span-2">
         {row.item} <span className="font-sans text-base font-normal text-soft">{itemName(row.id)}. {row.room}</span>
       </h4>
       <div>
@@ -228,11 +240,11 @@ function OneCase({ row }: { row: Case }) {
         <p className="text-soft">Move-out note</p>
         <NoteText text={row.move_out_note} quotes={quotes} />
       </div>
-      <p className="flex flex-wrap items-center gap-2">The person’s label <Answer text={row.human_label} by="person" /></p>
+      <p className="flex flex-wrap items-center gap-2 md:max-xl:col-start-1">The person’s label <Answer text={row.human_label} by="person" /></p>
       <p className="flex flex-wrap items-center gap-2">
         {row.ai_prediction ? <>The AI’s suggestion <Answer text={row.ai_prediction} by="ai" /></> : <strong>The AI made no suggestion</strong>}
       </p>
-      <div className="max-w-[90ch] space-y-1 md:col-span-2">
+      <div className="max-w-[90ch] space-y-1 md:max-xl:col-span-2">
         <p className="text-soft">The AI’s reason</p>
         {/* When two readings differ, the file holds both in one text. Each starts on its own line here. */}
         {row.reason.split(/ (?=Reading \d: )/).map((part, n) => <p key={n}>{part}</p>)}
@@ -245,5 +257,5 @@ const TAGS: Record<string, Label> = { 'normal wear': 'NORMAL_WEAR', damage: 'DAM
 
 function Answer({ text, by }: { text: string; by: 'ai' | 'person' }) {
   if (TAGS[text]) return <LabelTag label={TAGS[text]} by={by} />
-  return <strong className={by === 'person' ? 'text-pen' : ''}>{text.charAt(0).toUpperCase() + text.slice(1)}</strong>
+  return <strong>{text.charAt(0).toUpperCase() + text.slice(1)}</strong>
 }

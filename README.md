@@ -48,7 +48,7 @@ Then open `http://<this computer's address>:8080` on the phone.
 
 1. **Move-in record.** Choose an Excel workbook with a Move-in tab. The record appears by room, missing ratings are flagged, and photos can be added.
 2. **Move-out entry.** One room at a time on a phone: a rating from 1 to 5, a note, a photo, or "Couldn't check". Each entry is saved as it is made. While still in the room, the AI can check a photo and say where to look more closely.
-3. **Review.** What changed, unsafe items first, with both ratings, notes and photos. The words a suggestion relies on are highlighted in the original note. A decided item shrinks to one line.
+3. **Review.** What changed, unsafe items first, one item at a time: both ratings, both notes, both photos, the suggestion and the decision on one screen. The words a suggestion relies on are underlined in the original note. A strip of small photos below holds every item and shows what is decided.
 4. **Report.** Ready to print, with photos from both dates. It holds only labels a person chose and can't be finalized while an item is waiting for a decision.
 
 ## Who decides what
@@ -207,6 +207,8 @@ No AI answer in the app is mocked: every suggestion and every photo finding come
 
 ## How it was built
 
-Claude Code wrote the code. Codex wrote the test cases, the keyword rules and both scorers, and tested the app as an independent reviewer. Claude also helped to plan, to find and crop the photos and to write the video script. One person made every decision, labelled the 30 cases and marked the 18 photos.
+Claude Code wrote the code. Codex wrote the test cases, the keyword rules and both scorers, and tested the app as an independent reviewer. Claude also helped to plan, designed the look of the screens and wrote its code, found and cropped the photos and helped to write the video script. Codex made a second design; the final one took two ideas from it: both photos at the same height and page numbers in the printed report. One person made every decision, chose the design, labelled the 30 cases and marked the 18 photos.
 
 Libraries: Java 21, Spring Boot, Apache POI, H2, the Anthropic Java SDK, React, TypeScript, Vite and Tailwind CSS.
+
+Font: Instrument Sans, under the SIL Open Font License 1.1.

@@ -25,7 +25,7 @@ function ranges(text: string, quotes: string[]): [number, number][] {
 
 export const hasQuote = (text: string, quotes: string[]) => ranges(text, quotes).length > 0
 
-/** An inspector's note, exactly as written, with the words a suggestion relied on highlighted in place. */
+/** An inspector's note, exactly as written, with the words a suggestion relied on underlined in place. */
 export function Highlighted({ text, quotes = [] }: { text: string; quotes?: string[] }) {
   const parts = ranges(text, quotes)
   if (parts.length === 0) return <>{text}</>
@@ -49,9 +49,5 @@ export function Highlighted({ text, quotes = [] }: { text: string; quotes?: stri
 
 export function NoteText({ text, quotes, empty = 'No note' }: { text: string; quotes?: string[]; empty?: string }) {
   if (!text) return <p className="text-soft">{empty}</p>
-  return (
-    <p className="font-serif text-[1.08rem] leading-relaxed break-words whitespace-pre-wrap">
-      <Highlighted text={text} quotes={quotes} />
-    </p>
-  )
+  return <p className="break-words whitespace-pre-wrap"><Highlighted text={text} quotes={quotes} /></p>
 }

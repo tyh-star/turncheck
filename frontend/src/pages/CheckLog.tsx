@@ -46,7 +46,7 @@ export function CheckLog() {
           <>
             <p className="font-semibold">{count(log.length, 'answer')}, {problems.length} rejected or failed.</p>
             <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" className="size-5 accent-pen" checked={all} onChange={(e) => setAll(e.target.checked)} />
+              <input type="checkbox" className="size-5 accent-act" checked={all} onChange={(e) => setAll(e.target.checked)} />
               Also show answers that passed
             </label>
           </>
@@ -57,7 +57,7 @@ export function CheckLog() {
         {shown.map((a) => (
           <article key={a.task + a.id} className="grid gap-x-8 gap-y-2 border-t border-rule py-5 lg:grid-cols-[320px_1fr]">
             <div>
-              <h2 className="font-serif text-[1.15rem] font-semibold">{a.room}, {a.item}</h2>
+              <h2 className="text-[1.15rem] font-semibold">{a.room}, {a.item}</h2>
               <p className={a.outcome === 'PASSED' ? '' : 'font-semibold text-alarm'}>{RESULT[a.outcome]}</p>
               <p className="text-[0.95rem] text-soft">
                 {a.task === 'LABEL' ? 'Label' : 'Photo check'}. Item {a.itemNumber}, reading {a.reading}, answer {a.number}. {a.model}. {dateTime(a.createdAt)}

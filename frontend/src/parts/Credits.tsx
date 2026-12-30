@@ -24,8 +24,8 @@ export function Credits({ items }: { items: Item[] }) {
   const all = lines(items)
   if (all.length === 0) return null
   return (
-    <footer className="border-t-2 border-ink pt-4 text-[0.88rem]">
-      <h2 className="break-after-avoid font-serif text-[1.2rem] font-semibold">Photo credits</h2>
+    <footer className="border-t border-rule pt-4 text-[0.88rem]">
+      <h2 className="break-after-avoid text-[1.2rem] font-semibold">Photo credits</h2>
       <ul className="mt-1 gap-x-8 sm:columns-2">
         {all.map((line) => <OneLine key={line.photographer + line.licence} line={line} />)}
       </ul>
@@ -53,7 +53,7 @@ function OneLine({ line }: { line: Line }) {
 }
 
 function Outside({ to, children }: { to: string; children: string | number }) {
-  return <a className="text-pen underline" href={to} target="_blank" rel="noreferrer">{children}</a>
+  return <a className="underline" href={to} target="_blank" rel="noreferrer">{children}</a>
 }
 
 /** Said wherever demo photos are shown next to a record they don't belong to. */

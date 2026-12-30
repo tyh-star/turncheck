@@ -1,183 +1,179 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react'
-import { api } from '../api'
-import { Button, ErrorNotice, LabelTag, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { api, photoUrl } from '../api'
+import { Button, Change, ErrorNotice, FILLED, LabelTag, Notice, PageTitle, RatingText, Sheet, UnsafeTag } from '../parts/basics'
 import { StandInNote } from '../parts/Credits'
-import { hasQuote, Highlighted, NoteText } from '../parts/NoteText'
-import { openFindings, PhotoCheck, PHOTOS_SENT, savingClears, withWords } from '../parts/PhotoCheck'
-import { PhotoRow } from '../parts/Photos'
+import { Highlighted, NoteText } from '../parts/NoteText'
+import { openFindings, PhotoCheck, savingClears, withWords } from '../parts/PhotoCheck'
+import { PhotoRow, sharedColumns } from '../parts/Photos'
 import { allItems, hasPhotos, useAction, useInspection } from '../state'
 import type { FinalLabel, Item, Label, PhotoFinding, Reading } from '../types'
-import { count, dateTime, LABEL_MEANINGS, LABEL_WORDS, NOTICE, whyNotCompared } from '../words'
+import { count, dateTime, LABEL_MEANINGS, LABEL_WORDS, longDate, NOTICE, whyNotCompared } from '../words'
 
 const LABELS: Label[] = ['NORMAL_WEAR', 'DAMAGE', 'MAINTENANCE']
+const undecided = (item: Item) => item.needsDecision && !item.decision
 
+/** One item at a time: both photos, both notes, the suggestion and the decision. All items are in the strip below. */
 export function Review() {
   const { view } = useInspection()
-  const items = allItems(view)
-  const unsafe = items.filter((i) => i.unsafe)
-  const rest = items.filter((i) => !i.unsafe)
-  const worse = rest.filter((i) => i.outcome === 'WORSE')
-  const sameWithNote = rest.filter((i) => i.outcome === 'SAME' && i.needsDecision)
-  const cannot = rest.filter((i) => i.outcome === 'CANNOT_COMPARE')
-  const better = rest.filter((i) => i.outcome === 'BETTER')
-  const unchanged = rest.filter((i) => i.outcome === 'SAME' && !i.needsDecision)
-  const open = rest.filter((i) => i.outcome === null)
-  const { counts } = view
-  const sections: SectionProps[] = [
-    { title: 'Unsafe', intro: 'Rated 1 at move-out. Look at these first.', items: unsafe },
-    { title: 'Got worse', items: worse },
-    { title: 'Same rating, with a move-out note', short: 'Same rating', intro: 'The rating didn’t change, but the note may describe something new.', items: sameWithNote },
-    { title: 'Can’t be compared', intro: 'A rating is missing, so no change is claimed and no label is suggested.', items: cannot },
-    { title: 'Got better', intro: 'A change that needs no label.', items: better },
-    { title: 'No change', items: unchanged.filter((i) => !hasPhotos(i)), asList: true },
-    { title: 'No change, with photos', items: unchanged.filter(hasPhotos) },
-    { title: 'Not entered yet', items: open.filter((i) => i.outPhotos.length === 0), asList: true },
-    { title: 'Not rated yet, with a move-out photo', short: 'Not rated yet', items: open.filter((i) => i.outPhotos.length > 0) },
-  ].filter((s) => s.items.length > 0)
-
-  if (counts.entered === 0) {
+  if (view.counts.entered === 0) {
     return (
       <Sheet>
         <PageTitle>What changed</PageTitle>
-        <p>Nothing to compare yet. <a className="text-pen underline" href="#/move-out">Enter the move-out</a> first.</p>
+        <p>Nothing to compare yet. <a className="underline" href="#/move-out">Enter the move-out</a> first.</p>
       </Sheet>
     )
   }
+  return <Desk />
+}
 
+function groups(items: Item[]): { title: string; items: Item[] }[] {
+  const rest = items.filter((i) => !i.unsafe)
+  const same = rest.filter((i) => i.outcome === 'SAME')
+  return [
+    { title: 'Unsafe', items: items.filter((i) => i.unsafe) },
+    { title: 'Got worse', items: rest.filter((i) => i.outcome === 'WORSE') },
+    { title: 'Same rating, new note', items: same.filter((i) => i.needsDecision) },
+    { title: 'Can’t be compared', items: rest.filter((i) => i.outcome === 'CANNOT_COMPARE') },
+    { title: 'Got better', items: rest.filter((i) => i.outcome === 'BETTER') },
+    { title: 'No change', items: same.filter((i) => !i.needsDecision) },
+    { title: 'Not entered yet', items: rest.filter((i) => i.outcome === null) },
+  ].filter((g) => g.items.length > 0)
+}
+
+function Desk() {
+  const { view } = useInspection()
+  const shown = groups(allItems(view))
+  const all = shown.flatMap((g) => g.items)
+  const [picked, setPicked] = useState((all.find(undecided) ?? all[0]).id)
+  const at = Math.max(0, all.findIndex((i) => i.id === picked))
+  const item = all[at]
+  const next = [...all.slice(at + 1), ...all.slice(0, at)].find(undecided)
   return (
-    <Sheet>
-      <PageTitle aside={<p className="font-semibold" role="status">{counts.decided} of {counts.needDecision} decided</p>}>
-        What changed
-      </PageTitle>
-      <div className="mb-8 space-y-4">
-        <p className="text-[1.1rem]">
+    <main className="flex flex-col lg:h-[calc(100dvh-3.5rem-1px)] lg:overflow-hidden">
+      <Stage
+        key={item.id}
+        item={item}
+        onward={!undecided(item) && (
+          next ? <Button kind="primary" className="w-full" onClick={() => setPicked(next.id)}>Next: {next.name}</Button>
+            : view.blockers.length === 0 && <a href="#/report" className="flex min-h-11 items-center justify-center rounded-ctl bg-act font-semibold text-onact hover:opacity-90">Go to the report</a>
+        )}
+      />
+      <Strip groups={shown} picked={item} pick={setPicked} />
+    </main>
+  )
+}
+
+/** Every item as a small photo, in the order a person should look at them. */
+function Strip({ groups, picked, pick }: { groups: { title: string; items: Item[] }[]; picked: Item; pick: (id: number) => void }) {
+  const { view } = useInspection()
+  const { counts } = view
+  const strip = useRef<HTMLElement>(null)
+  useEffect(() => { strip.current?.querySelector('[aria-current=true]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }) }, [picked.id])
+  return (
+    <div className="border-rule max-lg:order-first max-lg:border-b lg:border-t">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 pt-3 lg:px-8 short:pt-2">
+        <h1 className="text-[1.05rem]">What changed</h1>
+        <p className="text-soft">
           {counts.entered} of {count(counts.items, 'item')} entered. {counts.worse} got worse, {counts.same} stayed the same,{' '}
           {counts.better} got better and {counts.cannotCompare} can’t be compared.
         </p>
-        <Suggestions />
-        <PhotoChecks />
-        <StandInNote items={items} />
-        <p className="max-w-[80ch] border-y border-ink py-2 font-semibold">{NOTICE}</p>
-        {items.some(agreedQuotes) && <p>Highlighted words are the first reading’s evidence.</p>}
+        <div className="flex items-center gap-x-6 lg:ml-auto">
+          <Suggestions />
+          <p role="status" className="font-semibold whitespace-nowrap">{counts.decided} of {counts.needDecision} decided</p>
+        </div>
       </div>
-
-      <nav aria-label="Sections" className="mb-8 flex flex-wrap gap-x-6 border-b border-ink bg-paper sm:sticky sm:top-0 sm:z-10 sm:-mx-10 sm:flex-nowrap sm:overflow-x-auto sm:px-10">
-        {sections.map((s) => (
-          <a
-            key={s.title}
-            href="#/review"
-            onClick={(e) => {
-              e.preventDefault()
-              document.getElementById(sectionId(s.title))?.scrollIntoView()
-            }}
-            className="flex min-h-11 items-center whitespace-nowrap text-pen underline underline-offset-4"
-          >
-            {s.short ?? s.title} {s.items.length}
-          </a>
+      <nav ref={strip} aria-label="Items" onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY }} className="flex gap-7 overflow-x-auto px-5 pt-2 pb-3 lg:px-8 short:pt-1.5 short:pb-2">
+        {groups.map((group) => (
+          <section key={group.title} aria-label={group.title} className="shrink-0">
+            <h2 className="mb-1.5 text-[0.85rem] font-normal tracking-normal text-soft short:mb-1">{group.title} <span className="tabular-nums">{group.items.length}</span></h2>
+            <div className="flex gap-2">{group.items.map((item) => <Thumb key={item.id} item={item} current={item.id === picked.id} onPick={() => pick(item.id)} />)}</div>
+          </section>
         ))}
       </nav>
-
-      <div className="space-y-12">
-        {sections.map((s) => <Section key={s.title} {...s} />)}
-      </div>
-
-      <div className="mt-12 border-t-2 border-ink pt-5">
-        {view.blockers.length > 0
-          ? <p>{count(view.blockers.length, 'item')} still {view.blockers.length === 1 ? 'needs' : 'need'} you before the report can be finalized.</p>
-          : <p>Every item is decided.</p>}
-        <a href="#/report" className="mt-3 inline-flex min-h-11 items-center rounded-[3px] bg-pen px-4 font-semibold text-white hover:bg-pen-dark">Go to the report</a>
-      </div>
-    </Sheet>
+    </div>
   )
 }
 
+function Thumb({ item, current, onPick }: { item: Item; current: boolean; onPick: () => void }) {
+  const photo = item.outPhotos[0] ?? item.inPhotos[0]
+  const open = openFindings(item).length
+  const state = item.decision ? LABEL_WORDS[item.decision.finalLabel] : item.needsDecision ? 'not decided' : 'no label needed'
+  return (
+    <button type="button" aria-current={current} aria-label={`${item.room}, ${item.name}, ${state}`} title={`${item.room}, ${item.name}`} onClick={onPick} className="group w-[5.6rem] text-left short:w-[4.4rem]">
+      <span className={`relative block h-[3.7rem] overflow-hidden short:h-[2.8rem] rounded-photo bg-raised ${current ? 'outline-[2.5px] outline-offset-2 outline-ink' : 'outline-ink/40 outline-offset-2 group-hover:outline-2'}`}>
+        {photo ? <img src={photoUrl(photo.id)} alt="" loading="lazy" className="size-full object-cover" />
+          : <span aria-hidden="true" className="flex size-full items-center justify-center text-[0.75rem] text-soft">No photo</span>}
+        {item.unsafe && <span aria-hidden="true" className="absolute top-1 left-1 size-3 rounded-full bg-alarm ring-2 ring-white" />}
+        {open > 0 && <span aria-hidden="true" className="absolute top-1 right-1 size-[1.2rem] rounded-full bg-ai text-center text-[0.72rem] leading-[1.2rem] font-semibold text-white shadow-[0_0_0_1.5px_#fff]">{open}</span>}
+      </span>
+      <span aria-hidden="true" className={`mt-1.5 block h-[0.2rem] rounded-full ${item.decision ? FILLED[item.decision.finalLabel] : item.needsDecision ? 'bg-rule' : 'bg-transparent'}`} />
+      <span aria-hidden="true" className={`mt-0.5 block truncate text-[0.8rem] short:hidden ${current ? '' : 'text-soft'}`}>{item.name}</span>
+    </button>
+  )
+}
+
+/** The suggestions for all items: the button, the progress, and what the checks caught. */
 function Suggestions() {
   const { view } = useInspection()
   const { run, busy, error } = useAction()
-  const { ai } = view
-  if (view.finalizedAt) return <Notice>The report is final. Reopen it on the Report page to change a label.</Notice>
-  if (!ai.available) {
-    return (
-      <Notice>
-        <strong>AI suggestions are unavailable</strong> because no API key is set. You can still choose every label
-        yourself. To turn suggestions on, set ANTHROPIC_API_KEY and start TurnCheck again.
-      </Notice>
-    )
-  }
+  const { ai, photoChecks } = view
+  if (view.finalizedAt || !ai.available) return null
   return (
-    <div className="space-y-3">
-      {ai.running ? (
-        <p role="status" className="flex items-center gap-3 font-semibold">
-          <progress value={ai.done} max={ai.total} className="h-2.5 w-52 accent-pen" />
-          Reading notes: {ai.done} of {ai.total}
-        </p>
-      ) : ai.waiting > 0 ? (
-        <Button kind="primary" disabled={busy} onClick={() => run(api.suggestAll)}>
-          Suggest labels for {count(ai.waiting, 'item')}
-        </Button>
-      ) : view.counts.needDecision > 0 ? (
-        <p>Every changed item has been read. <a className="text-pen underline" href="#/check-log">See what the checks caught</a></p>
-      ) : null}
+    <>
+      {ai.running ? <Progress what="Reading notes" {...ai} />
+        : ai.waiting > 0 ? <Button kind="primary" disabled={busy} onClick={() => run(api.suggestAll)}>Suggest labels for {count(ai.waiting, 'item')}</Button>
+        : view.counts.needDecision > 0 && <a className="text-soft underline decoration-line underline-offset-4 hover:text-ink" href="#/check-log">See what the checks caught</a>}
+      {photoChecks.running && <Progress what="Checking photos" {...photoChecks} />}
       <ErrorNotice error={error} />
-    </div>
+    </>
   )
 }
 
-/** One button for all photos, and a way back to what is still open. */
-function PhotoChecks() {
+function Progress({ what, done, total }: { what: string; done: number; total: number }) {
+  return (
+    <p role="status" className="flex items-center gap-3 whitespace-nowrap">
+      {what}: {done} of {total}
+      <span aria-hidden="true" className="h-1.5 w-32 overflow-hidden rounded-full bg-rule"><span className="block h-full bg-ai" style={{ width: `${(100 * done) / Math.max(1, total)}%` }} /></span>
+    </p>
+  )
+}
+
+function Stage({ item, onward }: { item: Item; onward: ReactNode }) {
   const { view } = useInspection()
-  const { run, busy, error } = useAction()
-  const { photoChecks } = view
-  const open = allItems(view).filter((i) => openFindings(i).length > 0)
-  if (view.finalizedAt || !allItems(view).some((i) => i.outPhotos.length > 0)) return null
+  const quotes = agreedQuotes(item)
   return (
-    <div className="space-y-3">
-      {!view.ai.available ? <p>The photo check is unavailable for the same reason.</p>
-        : photoChecks.running ? (
-          <p role="status" className="flex items-center gap-3 font-semibold">
-            <progress value={photoChecks.done} max={photoChecks.total} className="h-2.5 w-52 accent-pen" />
-            Checking photos: {photoChecks.done} of {photoChecks.total}
-          </p>
-        ) : photoChecks.waiting > 0 && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Button disabled={busy} onClick={() => run(api.checkAllPhotos)}>Check photos of {count(photoChecks.waiting, 'item')} with AI</Button>
-            <p className="text-soft">{PHOTOS_SENT} It says where to look, not what the label is.</p>
-          </div>
-        )}
-      {open.length > 0 && (
-        <p>
-          {count(photoChecks.openFindings, 'photo finding')} still open:{' '}
-          {open.map((i, n) => (
-            <Fragment key={i.id}>
-              {n > 0 && '; '}
-              <a className="text-pen underline" href="#/review" onClick={(e) => { e.preventDefault(); showItem(i.id) }}>{i.room}, {i.name}</a>
-            </Fragment>
-          ))}
-        </p>
-      )}
-      <ErrorNotice error={error} />
-    </div>
-  )
-}
-
-const showItem = (id: number) => document.getElementById(`item-${id}`)?.scrollIntoView()
-
-/** @property asList only the names, for items that need no attention */
-type SectionProps = { title: string; short?: string; intro?: string; items: Item[]; asList?: boolean }
-
-const sectionId = (title: string) => title.toLowerCase().replace(/[^a-z]+/g, '-')
-
-function Section({ title, intro, items, asList }: SectionProps) {
-  return (
-    <section id={sectionId(title)} className="scroll-mt-16">
-      <h2 className="font-serif text-[1.5rem] font-semibold">{title} <span className="font-normal text-soft">({items.length})</span></h2>
-      {intro && <p className="text-soft">{intro}</p>}
-      {asList ? <p className="mt-2">{items.map((i) => `${i.room}, ${i.name}`).join('; ')}</p> : (
-        <div className="mt-3 border-t-2 border-ink">
-          {items.map((item) => <Record key={item.id} item={item} />)}
+    // The photos take the height that is left. Both dates share the rows, so photos and notes line up. On a phone they
+    // stay side by side until there is a finding, which needs a large photo.
+    <article
+      aria-labelledby={`item-${item.id}`}
+      style={sharedColumns(item)}
+      className={`grid gap-x-6 px-5 py-4 short:py-3 lg:min-h-0 lg:flex-1 lg:[grid-template-columns:var(--both)_23rem] lg:grid-rows-[auto_auto_minmax(12rem,1fr)_auto_auto] short:grid-rows-[auto_auto_minmax(9.5rem,1fr)_auto_auto] lg:overflow-y-auto lg:px-8 ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 max-lg:col-span-full lg:col-span-2">
+        <div>
+          <h2 id={`item-${item.id}`} className="text-[1.9rem] short:text-[1.5rem]">{item.name}{item.unsafe && <UnsafeTag />}</h2>
+          <p className="text-soft">{item.room}, item {item.number}. Age at move-in: <Age item={item} />{!hasPhotos(item) && '. No photos'}</p>
         </div>
-      )}
-    </section>
+        <Change from={item.inRating} to={item.outRating} className="text-[2.6rem] short:text-[2rem]" />
+      </header>
+      <Side title="Move-in" date={view.moveInDate} note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" size="review" />}>
+        <RatingText rating={item.inRating} missing="No rating" />
+      </Side>
+      <MoveOutSide item={item} quotes={quotes} />
+      <aside aria-label="Decision" className="flex flex-col gap-5 rounded-ctl bg-panel p-5 short:gap-3 short:p-4 max-lg:col-span-full max-lg:mt-5 lg:col-start-3 lg:row-span-5 lg:row-start-1 lg:overflow-y-auto">
+        {item.needsDecision ? <Decide item={item} />
+          : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
+          : item.outcome === null ? <p><strong>Not rated yet.</strong> Rate it on the move-out page.</p>
+          : item.outcome === 'BETTER' ? <p><strong>Got better.</strong> No label needed.</p>
+          : <p><strong>No change.</strong> No label needed.</p>}
+        {onward}
+        <div className="mt-auto space-y-2 text-[0.88rem] text-soft">
+          <p>{NOTICE}</p>
+          {quotes && <p>Underlined words are the first reading’s evidence.</p>}
+          <StandInNote items={[item]} />
+        </div>
+      </aside>
+    </article>
   )
 }
 
@@ -188,108 +184,21 @@ function agreedQuotes(item: Item): string[] | undefined {
   return agreed ? suggestion.readings[0].quotes : undefined
 }
 
-/** A decided item with no open finding is one line, so the list gets shorter as the person works. */
-function Record({ item }: { item: Item }) {
-  const [shown, setShown] = useState(false)
-  if (!item.decision || openFindings(item).length > 0) return <FullRecord item={item} />
-  if (shown) return <FullRecord item={item} onHide={() => setShown(false)} />
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 border-b border-rule py-1.5">
-      <h3 id={`item-${item.id}`} className="scroll-mt-16 font-serif text-[1.1rem] font-semibold">{item.room}, {item.name}</h3>
-      <LabelTag label={item.decision.finalLabel} by="person" />
-      <Button kind="quiet" className="ml-auto" aria-expanded={false} aria-label={`Show ${item.room}, ${item.name}`} onClick={() => setShown(true)}>Show</Button>
-    </div>
-  )
-}
-
-function FullRecord({ item, onHide }: { item: Item; onHide?: () => void }) {
-  const quotes = agreedQuotes(item)
-  const split = item.suggestion?.status === 'READINGS_DIFFER'
-  return (
-    // Both dates share the rows for the rating, the note and the photo, so the photos line up. On a phone they stay
-    // side by side until there is a finding, which needs a large photo.
-    <article
-      aria-labelledby={`item-${item.id}`}
-      className={`grid gap-x-4 border-b border-rule py-6 lg:grid-cols-[1fr_1fr_350px] lg:grid-rows-[repeat(6,auto)_1fr] lg:gap-x-8 ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
-    >
-      <header className="relative col-span-full">
-        {onHide && <Button kind="quiet" className="absolute top-0 right-0" aria-expanded aria-label={`Hide ${item.room}, ${item.name}`} onClick={onHide}>Hide</Button>}
-        <h3 id={`item-${item.id}`} className="scroll-mt-16 font-serif text-[1.25rem] font-semibold">
-          {item.name}
-          {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 py-0.5 font-sans text-base font-semibold text-alarm">Unsafe</span>}
-        </h3>
-        <p className="text-soft">
-          {item.room}, item {item.number}. Age at move-in: <Age item={item} />{!hasPhotos(item) && '. No photos'}
-        </p>
-      </header>
-      <Side title="Move-in" note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" size="review" />}>
-        <RatingText rating={item.inRating} missing="No rating" />
-      </Side>
-      <MoveOutSide item={item} quotes={quotes} />
-      {split && <SplitReadings item={item} />}
-      <div className="mt-4 max-lg:col-span-full lg:col-start-3 lg:row-span-6 lg:row-start-2 lg:border-l lg:border-rule lg:pl-6">
-        {item.needsDecision ? <Decide item={item} />
-          : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
-          : item.outcome === null ? <p><strong>Not rated yet.</strong> Rate it on the move-out page.</p>
-          : item.outcome === 'BETTER' ? <p><strong>Got better.</strong> No label needed.</p>
-          : <p><strong>No change.</strong> No label needed.</p>}
-      </div>
-    </article>
-  )
-}
-
 function Age({ item }: { item: Item }) {
   if (!item.age) return <>not given</>
   return <Highlighted text={item.age} quotes={agreedQuotes(item)} />
 }
 
-function SplitReadings({ item }: { item: Item }) {
-  const { readings, message } = item.suggestion!
-  const valid = readings.filter((r) => r.label !== null || r.status === 'NOTHING_NEW')
+/** One date: the rating, then the photo as large as it can be, then the words. */
+function Side({ title, date, note, photos, children, className = '' }: { title: string; date: string | null; note: ReactNode; photos: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section aria-label={`Two readings of ${item.name}`} className="mt-4 border-t border-ink pt-3 max-lg:col-span-full lg:col-span-2 lg:col-start-1 lg:row-start-6">
-      <h4 className="font-semibold">Readings differ: your call</h4>
-      <p className="text-[0.95rem] text-soft">
-        {message}
-        {valid.length < readings.length && <> <a className="text-pen underline" href="#/check-log">See the rejected answers</a></>}
-      </p>
-      <div className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        {valid.map((reading) => <OneReading key={reading.number} item={item} reading={reading} />)}
-      </div>
-    </section>
-  )
-}
-
-function OneReading({ item, reading }: { item: Item; reading: Reading }) {
-  const sources = [
-    { name: 'Move-out note', text: item.outNote },
-    { name: 'Move-in note', text: item.inNote },
-    { name: 'Age at move-in', text: item.age },
-  ].filter((s) => hasQuote(s.text, reading.quotes))
-  return (
-    <div className="space-y-2">
-      <p className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">Reading {reading.number}</span>
-        {reading.label ? <LabelTag label={reading.label} by="ai" /> : <span className="font-semibold">Nothing new in the note</span>}
-      </p>
-      {item.outcome === 'SAME' && reading.label && <p className="text-[0.95rem]">Same rating, new issue</p>}
-      <p>{reading.reason}</p>
-      {sources.map((s) => (
-        <div key={s.name}>
-          <p className="text-[0.92rem] text-soft">{s.name}</p>
-          <NoteText text={s.text} quotes={reading.quotes} />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function Side({ title, note, photos, children }: { title: string; note: ReactNode; photos: ReactNode; children: ReactNode }) {
-  return (
-    <div className="row-span-3 mt-4 grid min-w-0 grid-rows-subgrid gap-y-2 lg:row-start-2">
-      <h4 className="flex flex-wrap items-end justify-between gap-x-2 border-b border-rule pb-1 text-soft">{title} <span className="text-ink">{children}</span></h4>
-      <div>{note}</div>
-      <div>{photos}</div>
+    <div className={`mt-3 grid min-w-0 gap-y-2 short:mt-1.5 short:gap-y-1.5 max-lg:row-span-3 max-lg:grid-rows-subgrid lg:row-span-3 lg:row-start-2 lg:grid-rows-subgrid ${className}`}>
+      <h3 className="flex flex-wrap items-end justify-between gap-x-3 text-base font-normal tracking-normal">
+        <span><strong className="font-semibold">{title}</strong>{date && <span className="text-soft max-sm:hidden"> {longDate(date)}</span>}</span>
+        <span>{children}</span>
+      </h3>
+      <div className="min-h-0">{photos}</div>
+      <div className="text-[1.15rem]">{note}</div>
     </div>
   )
 }
@@ -302,15 +211,11 @@ function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
   const field = useRef<HTMLTextAreaElement>(null)
   const save = async () => {
     const entry = { rating: item.outRating, note: draft!.note, couldNotCheck: item.outStatus === 'COULD_NOT_CHECK', addedFindings: draft!.added }
-    if (await run(() => api.saveMoveOut(item.id, entry))) {
-      setDraft(null)
-      // The changed note may have moved the item to another section.
-      window.setTimeout(() => showItem(item.id))
-    }
+    if (await run(() => api.saveMoveOut(item.id, entry))) setDraft(null)
   }
   const add = (finding: PhotoFinding) => {
     setDraft({ note: withWords(draft?.note ?? item.outNote, finding.seen), added: [...(draft?.added ?? []), finding.id] })
-    window.setTimeout(() => field.current?.scrollIntoView({ block: 'center' }))
+    window.setTimeout(() => field.current?.scrollIntoView({ block: 'nearest' }))
   }
   const cleared = [item.suggestion && 'suggestion', item.decision && 'label'].filter(Boolean).join(' and the ')
 
@@ -321,14 +226,14 @@ function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
         <textarea
           ref={field}
           value={draft.note}
-          rows={4}
+          rows={3}
           maxLength={2000}
           onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-          className="mt-1 block w-full rounded-[3px] border border-ink/55 bg-paper px-3 py-2 font-serif text-[1.08rem]"
+          className="mt-1 block w-full rounded-ctl border border-line bg-panel px-3 py-2"
         />
       </label>
       {savingClears(item, draft.added, draft.note) && <p>{savingClears(item, draft.added, draft.note)}</p>}
-      {cleared && <p>Saving also clears the {cleared} of this item, because they were made for the old note.</p>}
+      {cleared && <p className="text-[0.95rem] text-soft">Saving also clears the {cleared} of this item, made for the old note.</p>}
       <div className="flex gap-2">
         <Button kind="primary" disabled={busy} onClick={save}>Save note</Button>
         <Button disabled={busy} onClick={() => { setDraft(null); clear() }}>Cancel</Button>
@@ -338,17 +243,18 @@ function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
   ) : (
     <>
       <NoteText text={item.outNote} quotes={quotes} />
-      {item.outNoteFromPhotoCheck && <p className="text-[0.95rem] text-soft">Words were added to this note after a photo check.</p>}
+      {item.outNoteFromPhotoCheck && <p className="text-[0.9rem] text-soft">Words were added to this note after a photo check.</p>}
     </>
   )
   return (
     <>
-      <Side title="Move-out" note={note} photos={<PhotoRow item={item} date="MOVE_OUT" size="review" findings={openFindings(item)} />}>
+      <Side title="Move-out" date={view.moveOutDate} note={note} photos={<PhotoRow item={item} date="MOVE_OUT" size="review" findings={openFindings(item)} />}>
         <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
       </Side>
       <PhotoCheck
         item={item}
-        className="mt-3 max-lg:col-span-full lg:col-start-2 lg:row-start-5"
+        inReview
+        className="mt-4 border-t border-rule pt-3 short:mt-2.5 short:space-y-2 short:pt-2.5 max-lg:col-span-full lg:col-span-2 lg:col-start-1 lg:row-start-5"
         added={draft?.added ?? []}
         onAdd={add}
       />
@@ -363,68 +269,71 @@ function Decide({ item }: { item: Item }) {
   const [note, setNote] = useState(item.decision?.note ?? '')
   const { suggestion, decision } = item
   const locked = view.finalizedAt !== null
-  const same = item.outcome === 'SAME'
 
   const suggested: FinalLabel | null =
     suggestion?.status === 'SUGGESTED' ? suggestion.label
       : suggestion?.status === 'REPEATS_EXISTING' ? 'NO_NEW_ISSUE'
       : null
-  const choices: FinalLabel[] = same ? [...LABELS, 'NO_NEW_ISSUE'] : LABELS
-  // With a suggestion to accept, the other labels are one short row. Without one, each explains itself.
-  const compact = suggested !== null && !decision
+  const choices: FinalLabel[] = item.outcome === 'SAME' ? [...LABELS, 'NO_NEW_ISSUE'] : LABELS
+  // Beside a suggestion or two readings the labels are one short row. Without them, each explains itself.
+  const compact = (suggested !== null || suggestion?.status === 'READINGS_DIFFER') && !decision
   const choose = async (label: FinalLabel) => {
     if (await run(() => api.decide(item.id, label, note))) setChanging(false)
   }
 
-  return (
-    <div className="space-y-4">
-      <SuggestionText item={item} />
-
-      {decision && !changing ? (
+  if (decision && !changing) {
+    return (
+      <>
         <div className="space-y-2">
-          <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">Final label</span> <LabelTag label={decision.finalLabel} by="person" /></p>
+          <p className="text-soft">Final label</p>
+          <p className="text-[1.6rem]"><LabelTag label={decision.finalLabel} by="person" /></p>
           <p className="text-[0.95rem] text-soft">{howDecided(item)} {dateTime(decision.decidedAt)}</p>
           {decision.note && <p>Your note: {decision.note}</p>}
           {!locked && <Button kind="quiet" onClick={() => setChanging(true)}>{decision.note ? 'Change label or note' : 'Change label or add a note'}</Button>}
+          {locked && <Notice>The report is final. Reopen it on the Report page to change a label.</Notice>}
         </div>
-      ) : (
-        <fieldset disabled={busy || locked} className="space-y-3">
-          <legend className="mb-2 font-semibold">Your decision</legend>
-          {suggested && !decision && (
-            <Button kind="primary" className="w-full" onClick={() => choose(suggested)}>
-              {suggested === 'NO_NEW_ISSUE' ? 'Confirm: no new issue' : `Accept: ${LABEL_WORDS[suggested]}`}
-            </Button>
-          )}
-          {compact && <p className="text-[0.95rem]">Or change it to:</p>}
-          <div className={compact ? 'flex flex-wrap gap-2' : 'space-y-2'}>
-            {choices.filter((c) => decision || c !== suggested).map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={decision?.finalLabel === c}
-                onClick={() => choose(c)}
-                title={compact && c !== 'NO_NEW_ISSUE' ? LABEL_MEANINGS[c] : undefined}
-                className={`block min-h-11 rounded-[3px] border border-ink/55 bg-paper px-3 py-1.5 hover:bg-tint disabled:opacity-50 aria-pressed:border-2 aria-pressed:border-pen ${compact ? 'flex-1 text-center whitespace-nowrap' : 'w-full text-left'}`}
-              >
-                <strong>{LABEL_WORDS[c]}</strong>
-                {!compact && <span className="block text-[0.92rem] leading-snug text-soft">{c === 'NO_NEW_ISSUE' ? 'the note adds nothing to the move-in record' : LABEL_MEANINGS[c]}</span>}
-              </button>
-            ))}
+        <ErrorNotice error={error} />
+      </>
+    )
+  }
+  return (
+    <>
+      <SuggestionText item={item} />
+      <fieldset disabled={busy || locked} className="space-y-3">
+        <legend className="mb-2 text-soft">Your decision</legend>
+        {suggested && !decision && (
+          <Button kind="primary" className="min-h-13! w-full text-[1.1rem] short:min-h-11!" onClick={() => choose(suggested)}>
+            {suggested === 'NO_NEW_ISSUE' ? 'Confirm: no new issue' : `Accept: ${LABEL_WORDS[suggested]}`}
+          </Button>
+        )}
+        <div className={compact ? 'flex flex-wrap gap-2' : 'space-y-2'}>
+          {choices.filter((c) => decision || c !== suggested).map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={decision?.finalLabel === c}
+              onClick={() => choose(c)}
+              title={compact && c !== 'NO_NEW_ISSUE' ? LABEL_MEANINGS[c] : undefined}
+              className={`min-h-11 rounded-ctl border border-line px-3 py-1.5 hover:border-ink hover:bg-raised disabled:opacity-45 aria-pressed:border-ink aria-pressed:bg-raised ${compact ? 'flex-1 whitespace-nowrap' : 'block w-full text-left'}`}
+            >
+              <span className="font-semibold">{LABEL_WORDS[c]}</span>
+              {!compact && <span className="block text-[0.92rem] leading-snug text-soft">{c === 'NO_NEW_ISSUE' ? 'the note adds nothing to the move-in record' : LABEL_MEANINGS[c]}</span>}
+            </button>
+          ))}
+        </div>
+        <label className="block text-[0.95rem] text-soft">
+          Note for the report (optional)
+          <input value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} className="mt-1 block min-h-11 w-full rounded-ctl border border-line bg-transparent px-3 text-base text-ink" />
+        </label>
+        {decision && (
+          <div className="flex gap-3">
+            <Button kind="primary" onClick={() => choose(decision.finalLabel)}>Save note</Button>
+            <Button onClick={() => { setChanging(false); setNote(decision.note) }}>Cancel</Button>
           </div>
-          <label className="block text-[0.95rem]">
-            Note for the report (optional)
-            <input value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} className="mt-1 block min-h-11 w-full rounded-[3px] border border-ink/55 px-3" />
-          </label>
-          {decision && (
-            <div className="flex gap-3">
-              <Button kind="primary" onClick={() => choose(decision.finalLabel)}>Save note</Button>
-              <Button onClick={() => { setChanging(false); setNote(decision.note) }}>Cancel</Button>
-            </div>
-          )}
-        </fieldset>
-      )}
+        )}
+      </fieldset>
       <ErrorNotice error={error} />
-    </div>
+    </>
   )
 }
 
@@ -445,7 +354,14 @@ function SuggestionText({ item }: { item: Item }) {
   const { run, busy, error } = useAction()
   const { suggestion } = item
   if (!suggestion) {
-    if (!view.ai.available) return null
+    if (!view.ai.available) {
+      return (
+        <p className="text-soft">
+          AI suggestions are unavailable because no API key is set. You can still choose every label yourself. To turn
+          suggestions on, set ANTHROPIC_API_KEY and start TurnCheck again.
+        </p>
+      )
+    }
     return (
       <div>
         <p className="text-soft">{view.ai.running ? 'Waiting for a suggestion…' : 'No suggestion yet.'}</p>
@@ -456,45 +372,73 @@ function SuggestionText({ item }: { item: Item }) {
       </div>
     )
   }
+  const { readings } = suggestion
+  const rejected = readings.reduce((sum, r) => sum + r.rejectedAnswers, 0)
   if (suggestion.status === 'READINGS_DIFFER') {
-    return <p className="border-l-4 border-ink pl-3 font-semibold">Readings differ: your call</p>
+    return (
+      <section aria-label={`Two readings of ${item.name}`} className="space-y-4">
+        <div>
+          <p className="text-[1.25rem] font-semibold">Readings differ: your call</p>
+          <p className="text-soft">
+            {suggestion.message}
+            {rejected > 0 && <> <a className="underline" href="#/check-log">See the rejected answers</a></>}
+          </p>
+        </div>
+        {readings.filter((r) => r.label !== null || r.status === 'NOTHING_NEW').map((r) => <OneReading key={r.number} item={item} reading={r} />)}
+      </section>
+    )
   }
-  const [first, second] = suggestion.readings
-  const rejected = suggestion.readings.reduce((sum, r) => sum + r.rejectedAnswers, 0)
   if (suggestion.status === 'NO_SUGGESTION' || suggestion.status === 'READING_FAILED') {
     const failed = suggestion.status === 'READING_FAILED'
     return (
-      <div className={`space-y-1 border-l-4 pl-3 ${failed ? 'border-alarm' : 'border-ink'}`}>
-        <p className="font-semibold">{failed ? 'The reading failed: no suggestion' : 'No suggestion: needs your judgment'}</p>
+      <div className="space-y-1.5">
+        <p className={`text-[1.25rem] leading-snug font-semibold ${failed ? 'text-alarm' : ''}`}>{failed ? 'The reading failed: no suggestion' : 'No suggestion: needs your judgment'}</p>
         <p>{suggestion.message}</p>
         {!view.finalizedAt && !item.decision && view.ai.available && item.outNote && (
           <Button kind="quiet" disabled={busy} onClick={() => run(() => api.suggestOne(item.id))}>Ask again</Button>
         )}
-        {rejected > 0 && <p><a className="text-pen underline" href="#/check-log">See the rejected answers</a></p>}
+        {rejected > 0 && <p><a className="underline" href="#/check-log">See the rejected answers</a></p>}
         <ErrorNotice error={error} />
       </div>
     )
   }
+  const [first, second] = readings
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {suggestion.status === 'REPEATS_EXISTING' ? (
-        <p className="font-semibold">AI found nothing new in the note</p>
+        <p className="text-[1.25rem] font-semibold">AI found nothing new in the note</p>
       ) : (
         <>
-          {item.outcome === 'SAME' && <p className="font-semibold">Same rating, new issue</p>}
-          <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">AI suggests</span> <LabelTag label={suggestion.label!} by="ai" /></p>
+          <p className="text-soft">AI suggests{item.outcome === 'SAME' && ': same rating, new issue'}</p>
+          <p className="text-[1.6rem]"><LabelTag label={suggestion.label!} by="ai" /></p>
         </>
       )}
       <p>{first.reason}</p>
-      <p className="text-[0.95rem] text-soft">
-        <strong className="text-ink">Two readings agree.</strong>
-        {rejected > 0 && <> {count(rejected, 'answer')} failed a check on the way. <a className="text-pen underline" href="#/check-log">See why</a></>}
+      <p>
+        <strong className="font-semibold">Two readings agree.</strong>
+        {rejected > 0 && <span className="text-soft"> {count(rejected, 'answer')} failed a check on the way. <a className="underline" href="#/check-log">See why</a></span>}
       </p>
-      <details className="text-[0.95rem]">
-        <summary className="text-pen">Second reading’s reason</summary>
+      <details className="text-[0.95rem] text-soft">
+        <summary>Second reading’s reason</summary>
         <p className="mt-1">{second.reason}</p>
-        <p className="text-soft">Its evidence: {second.quotes.map((q) => `“${q}”`).join(', ')}</p>
+        <p>Its evidence: {quoted(second.quotes)}</p>
       </details>
+    </div>
+  )
+}
+
+const quoted = (quotes: string[]) => quotes.map((q) => `“${q}”`).join(', ')
+
+function OneReading({ item, reading }: { item: Item; reading: Reading }) {
+  return (
+    <div className="space-y-1.5 border-t border-rule pt-3">
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="text-soft">Reading {reading.number}</span>
+        {reading.label ? <LabelTag label={reading.label} by="ai" /> : <span className="font-semibold">Nothing new in the note</span>}
+        {item.outcome === 'SAME' && reading.label && <span className="text-[0.95rem]">Same rating, new issue</span>}
+      </p>
+      <p>{reading.reason}</p>
+      {reading.quotes.length > 0 && <p className="text-[0.95rem] text-soft">Its evidence: {quoted(reading.quotes)}</p>}
     </div>
   )
 }
