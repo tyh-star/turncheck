@@ -90,7 +90,17 @@ Each reading is checked on the server before anyone sees it:
 
 An answer that fails is sent back once, as with the labels. Every rejected answer stays in the AI check log. If one reading fails, the app shows the other one and says so. When the note or a photo changes, the findings for that item are cleared.
 
-**The photo check has not been measured yet.** We tried it only on nine earlier demo photos, which we also used to write the prompt. It can miss things, and it can point to harmless marks or reflections.
+### How well it works
+
+A person marked 18 photos before any AI saw them. Then the finished photo check ran once on each photo.
+
+- It found 25 of 29 marked places.
+- It pointed to 39 places. 21 of them matched a mark and 18 did not.
+- On the 4 photos with nothing marked, it still pointed to something every time.
+
+So it misses little and points to too much. It only says where to look, and a person decides.
+
+Limits: one person made the marks, all 18 photos are from one apartment, and they are single photos, so this does not measure how well it compares two dates. The photos, marks, answers and scorer are in [evals/photos](evals/photos). The prompt was written with nine other photos, before this test.
 
 ## Results
 

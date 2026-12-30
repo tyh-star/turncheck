@@ -234,6 +234,24 @@ class InspectionApiTest {
     }
 
     @Test
+    void passesOnThePhotoResultsAsTheyAreNow() throws Exception {
+        assertTrue(send(200, get("/api/evaluation/photos")).get("results").isNull());
+        assertTrue(send(200, get("/api/evaluation/photo-pairs")).get("results").isNull());
+        Path file = Files.createDirectories(data.resolve("evals/photos")).resolve("photo-results.json");
+        Files.writeString(file, "{\"photos\":3}");
+        assertEquals(3, send(200, get("/api/evaluation/photos")).get("results").get("photos").asInt());
+        Files.writeString(file, "{");
+        assertTrue(send(409, get("/api/evaluation/photos")).get("message").asString().contains("evals/photos/photo-results.json"));
+        Files.delete(file);
+        Path pairs = Files.createDirectories(data.resolve("evals/photo-pairs"));
+        Files.writeString(pairs.resolve("truth.json"), "{\"different_places\":[4]}");
+        JsonNode answer = send(200, get("/api/evaluation/photo-pairs"));
+        assertTrue(answer.get("results").isNull());
+        assertEquals(4, answer.get("truth").get("different_places").get(0).asInt());
+        Files.delete(pairs.resolve("truth.json"));
+    }
+
+    @Test
     void creditsOnlyTheDemoPhotos() throws Exception {
         byte[] demo = Files.readAllBytes(Path.of("demo", "photos", "07-in.jpg"));
         JsonNode view = send(201, multipart("/api/items/" + id(1) + "/photos")

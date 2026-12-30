@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, type ApiError } from '../api'
 import { ErrorNotice, LabelTag, Notice, PageTitle, Sheet } from '../parts/basics'
 import { NoteText } from '../parts/NoteText'
+import { PhotoResults } from '../parts/PhotoResults'
 import type { Label } from '../types'
 
 /** The parts of evals/results.json that this page shows, named as evals/score.mjs writes them. */
@@ -88,6 +89,7 @@ export function Evaluation() {
           <ul className="mt-1 list-disc pl-5">{wrong.map((w) => <li key={w}>{w}</li>)}</ul>
         </Notice>
       )}
+      {(error || (loaded && (!loaded.results || wrong.length > 0))) && <div className="mt-10"><PhotoResults heading={<Heading>Photo check</Heading>} /></div>}
       {loaded?.results != null && wrong.length === 0 && <Shown results={loaded.results as Results} />}
     </Sheet>
   )
@@ -139,6 +141,8 @@ function Shown({ results }: { results: Results }) {
         ))}
       </section>
 
+      <PhotoResults heading={<Heading>Photo check</Heading>} />
+
       <section className="border-t-4 border-double border-ink pt-6">
         <h2 className="font-serif text-[1.5rem] font-semibold">Used while building the tool</h2>
         <p className="max-w-[75ch]">These official items were known while the tool was built, so they are not a blind test.</p>
@@ -150,7 +154,7 @@ function Shown({ results }: { results: Results }) {
       </section>
 
       <section>
-        <Heading>Limits</Heading>
+        <Heading>Limits of the label test</Heading>
         <ul className="mt-3 max-w-[80ch] list-disc space-y-1 pl-5">{limits.map((l) => <li key={l}>{l}</li>)}</ul>
       </section>
     </div>
