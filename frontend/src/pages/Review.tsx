@@ -170,12 +170,12 @@ function Progress({ what, done, total }: { what: string; done: number; total: nu
 }
 
 /** Two equal columns: move-in and the suggestion on the left, move-out and the decision on the right. */
-const SHEET = 'grid gap-x-6 bg-desk px-5 py-4 lg:h-full lg:grid-cols-2 lg:gap-x-8 lg:overflow-y-auto lg:rounded-sheet lg:px-6 lg:shadow-sheet'
+const SHEET = 'grid gap-x-6 bg-desk px-5 py-4 lg:max-h-full lg:grid-cols-2 lg:gap-x-8 lg:overflow-y-auto lg:rounded-sheet lg:px-6 lg:shadow-sheet'
 /**
  * The photos take the height that is left, up to the height at which the wider one fills its column, so both dates are
  * equally high. Both dates share the rows, so photos and notes line up.
  */
-const PHOTO_ROWS = 'lg:grid-rows-[auto_auto_minmax(var(--least),calc((100cqw-5rem)/2/var(--wider)))_auto_auto_1fr]'
+const PHOTO_ROWS = 'lg:h-full lg:grid-rows-[auto_auto_minmax(var(--least),calc((100cqw-5rem)/2/var(--wider)))_auto_auto_1fr]'
 
 /** One item. On a phone the photos stay side by side until there is a finding, which needs a large photo. */
 function Stage({ item, onward }: { item: Item; onward: ReactNode }) {
@@ -189,7 +189,7 @@ function Stage({ item, onward }: { item: Item; onward: ReactNode }) {
       <article
         aria-labelledby={`item-${item.id}`}
         style={{ '--wider': Math.min(1.5, Math.max(shapeOf(item, 'MOVE_IN'), shapeOf(item, 'MOVE_OUT'))) } as CSSProperties}
-        className={`${SHEET} ${hasPhotos(item) ? `${PHOTO_ROWS} ${least}` : 'lg:grid-rows-[auto_auto_auto_auto_auto_1fr]'} ${marked ? '' : 'max-lg:grid-cols-2'}`}
+        className={`${SHEET} ${hasPhotos(item) ? `${PHOTO_ROWS} ${least}` : ''} ${marked ? '' : 'max-lg:grid-cols-2'}`}
       >
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 max-lg:col-span-full lg:col-span-2 lg:col-start-1 lg:row-start-1">
           <div className="flex flex-wrap items-baseline gap-x-4">
@@ -202,7 +202,7 @@ function Stage({ item, onward }: { item: Item; onward: ReactNode }) {
           <RatingTile rating={item.inRating} missing="No rating" />
         </Side>
         <MoveOutSide item={item} quotes={quotes} />
-        <aside ref={decision} tabIndex={-1} aria-label="Decision" className="mt-4 flex flex-col gap-4 border-t border-rule pt-4 max-lg:col-span-full lg:col-span-2 lg:row-start-6 lg:grid lg:grid-cols-subgrid lg:items-start lg:gap-x-8 lg:gap-y-3 short:mt-2.5 short:gap-y-3 short:pt-2.5">
+        <aside ref={decision} tabIndex={-1} aria-label="Decision" className="mt-4 flex flex-col gap-4 border-t border-rule pt-4 max-lg:col-span-full lg:col-span-2 lg:row-start-6 lg:grid lg:grid-cols-subgrid lg:content-start lg:items-start lg:gap-x-8 lg:gap-y-3 short:mt-2.5 short:gap-y-3 short:pt-2.5">
           {item.needsDecision ? <Decide item={item} panel={decision} />
             : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
             : item.outcome === null ? <p><strong>Not rated yet.</strong> Rate it on the move-out page.</p>
