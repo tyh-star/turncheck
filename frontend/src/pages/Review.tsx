@@ -1,6 +1,7 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
+import { StandInNote } from '../parts/Credits'
 import { hasQuote, Highlighted, NoteText } from '../parts/NoteText'
 import { openFindings, PhotoCheck, PHOTOS_SENT, savingClears, withWords } from '../parts/PhotoCheck'
 import { PhotoRow } from '../parts/Photos'
@@ -55,6 +56,7 @@ export function Review() {
         </p>
         <Suggestions />
         <PhotoChecks />
+        <StandInNote items={items} />
         <p className="max-w-[80ch] border-y border-ink py-2 font-semibold">{NOTICE}</p>
       </div>
 

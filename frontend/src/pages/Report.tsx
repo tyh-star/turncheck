@@ -1,5 +1,6 @@
 import { api } from '../api'
 import { Button, ErrorNotice, LabelTag, Notice, RatingText, Sheet } from '../parts/basics'
+import { Credits } from '../parts/Credits'
 import { NoteText } from '../parts/NoteText'
 import { PhotoRow } from '../parts/Photos'
 import { allItems, hasPhotos, useAction, useInspection } from '../state'
@@ -99,20 +100,11 @@ export function Report() {
             <p className="mt-2">{open.map((i) => `${i.room}, ${i.name}`).join('; ')}</p>
           </section>
         )}
-        {items.some((i) => [...i.inPhotos, ...i.outPhotos].some((p) => p.standIn)) && (
-          <footer className="border-t-2 border-ink pt-4">
-            Photos: <Outside to="https://www.flickr.com/photos/aarongustafson/albums/72157607302292800">Aaron Gustafson</Outside>,{' '}
-            <Outside to="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</Outside>. Item 2 is cropped. Stand-ins for
-            the made-up apartment. Sources: demo/photos/SOURCES.md in the code.
-          </footer>
-        )}
+        {/* An item that isn't entered yet is only named here, so its photos aren't in the report. */}
+        <Credits items={items.filter((i) => i.outcome !== null)} />
       </Sheet>
     </>
   )
-}
-
-function Outside({ to, children }: { to: string; children: string }) {
-  return <a className="text-pen underline" href={to} target="_blank" rel="noreferrer">{children}</a>
 }
 
 function ShortNote({ date, text }: { date: string; text: string }) {

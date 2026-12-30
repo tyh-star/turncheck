@@ -194,7 +194,7 @@ async function main() {
 Ready in ${((Date.now() - started) / 1000).toFixed(1)} seconds: ${url}
   ${view.counts.entered} of ${view.counts.items} items entered. Left for you: ${all.filter((i) => i.outStatus === 'NOT_ENTERED').map((i) => `${i.number} ${i.name}`).join(', ')}
   Move-in photos: items ${list('inPhotos')}. Move-out photos: items ${list('outPhotos')}
-  Photo for the phone entry of item 2: demo/photos/02-out.jpg
+  Photos for the phone entry of ${LEFT_EMPTY}: ${photos.filter((p) => p.date === 'MOVE_OUT' && items.get(p.item).room === LEFT_EMPTY).map((p) => `demo/photos/${p.file}`).join(', ')}
   No label is suggested or decided. ${view.ai.available ? 'AI suggestions are available.' : 'AI suggestions are OFF, because ANTHROPIC_API_KEY is not set in this window.'}
 ${afterImport ? 'TurnCheck keeps running where you started it.' : `Press Ctrl+C to stop. To open this inspection again later:
   .\\start.cmd --server.port=${port} --turncheck.data-dir=${dataDir}`}`)

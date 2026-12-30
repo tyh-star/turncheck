@@ -10,8 +10,19 @@ export interface Photo {
   id: string
   width: number
   height: number
-  /** One of the demo photos, which show another apartment. */
-  standIn: boolean
+  /** Set for a demo photo, which stands in for this apartment. */
+  standIn: PhotoCredit | null
+}
+
+/** Who took a demo photo, as demo/photos/credits.json says it. */
+export interface PhotoCredit {
+  file: string
+  photographer: string
+  photographerLink: string | null
+  licence: string
+  licenceLink: string
+  source: string
+  cropped: boolean
 }
 
 export interface Suggestion {

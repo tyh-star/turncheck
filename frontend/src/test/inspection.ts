@@ -20,7 +20,7 @@ export function item(number: number, room: string, name: string, more: Partial<I
   return made
 }
 
-export const photo = (id: string, more: Partial<Photo> = {}): Photo => ({ id, width: 800, height: 600, standIn: false, ...more })
+export const photo = (id: string, more: Partial<Photo> = {}): Photo => ({ id, width: 800, height: 600, standIn: null, ...more })
 
 export const finding = (id: number, photoId: string, seen: string, more: Partial<PhotoFinding> = {}): PhotoFinding =>
   ({ id, number: id, photoId, box: { x: 0.25, y: 0.5, w: 0.1, h: 0.2 }, seen, check: 'Feel the edge', noteQuote: null, readings: 2, state: 'OPEN', ...more })

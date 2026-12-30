@@ -37,8 +37,8 @@ public record InspectionView(boolean loaded, String property, LocalDate moveInDa
     public record Room(String name, List<ItemView> items) {
     }
 
-    /** @param standIn one of the demo photos, which show another apartment */
-    public record Photo(String id, int width, int height, boolean standIn) {
+    /** @param standIn who took it, for a demo photo that stands in for this apartment. Null for every other photo. */
+    public record Photo(String id, int width, int height, StandInPhotos.Credit standIn) {
     }
 
     public record ItemView(long id, int number, String room, String name, String age, boolean addedByHand,

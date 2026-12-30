@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
-import type { Item } from '../types'
+import type { Item, PhotoCredit } from '../types'
 import { decided, inspection, item, photo } from './inspection'
 
 /** Stands in for the server: it keeps the saved items and answers like the real one. */
@@ -107,16 +107,53 @@ test('a missing photo is only pointed out where it matters', async () => {
   }
 })
 
-test('the printed report links only to the photographer and the licence', async () => {
-  saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 2, outNote: 'Bent', outPhotos: [photo('a', { standIn: true })] })]
+const credit = (file: string, more: Partial<PhotoCredit> = {}): PhotoCredit => ({
+  file, photographer: 'Ada Example', photographerLink: null, licence: 'CC BY 2.0', licenceLink: 'https://licence.example/by',
+  source: `https://photos.example/${file}`, cropped: false, ...more,
+})
+
+test('the report credits each photographer in it, and links nowhere else', async () => {
+  const old = { photographer: 'zoe', photographerLink: 'https://zoe.example/', licence: 'Public domain', licenceLink: 'https://licence.example/pd' }
+  saved = [
+    item(1, 'Hallway', 'Coat shelf', { inPhotos: [photo('n', { standIn: credit('n', { photographer: 'Not Shown' }) })] }),
+    item(2, 'Hallway', 'Lamp', { outRating: 2, outNote: 'Bent', inPhotos: [photo('a', { standIn: credit('a', old) })], outPhotos: [photo('b', { standIn: credit('b', { cropped: true }) })] }),
+    item(3, 'Office', 'Desk', { outRating: 2, outNote: 'Bent', inPhotos: [photo('c', { standIn: credit('c') })], outPhotos: [photo('d', { standIn: credit('d') })] }),
+    item(4, 'Office', 'Door', { outRating: 2, outNote: 'Bent', inPhotos: [photo('e')], outPhotos: [photo('f', { standIn: credit('f', { licence: 'CC BY 4.0', cropped: true }) })] }),
+  ]
   window.location.hash = '#/report'
   render(<App />)
-  const credit = await screen.findByText(/^Photos:/)
-  expect(textOf(credit)).toBe('Photos: Aaron Gustafson, CC BY-SA 2.0. Item 2 is cropped. Stand-ins for the made-up apartment. '
-    + 'Sources: demo/photos/SOURCES.md in the code.')
+  const credits = within((await screen.findByRole('heading', { name: 'Photo credits' })).parentElement!)
+  expect(credits.getAllByRole('listitem').map(textOf)).toEqual([
+    'Ada Example, CC BY 2.0: items 2, 3. Some are cropped.',
+    'Ada Example, CC BY 4.0: item 4. Cropped.',
+    'zoe, Public domain: item 2.',
+  ])
+  expect(credits.getByText('They stand in for the made-up apartment. What each pair really shows: demo/photos/SOURCES.md in the code.')).toBeTruthy()
   const links = within(screen.getByRole('main')).getAllByRole('link').map((a) => a.getAttribute('href'))
-  expect(links).toEqual(['https://www.flickr.com/photos/aarongustafson/albums/72157607302292800',
-    'https://creativecommons.org/licenses/by-sa/2.0/'])
+  expect(links).toEqual([
+    'https://licence.example/by', 'https://photos.example/b', 'https://photos.example/c',
+    'https://licence.example/by', 'https://photos.example/f',
+    'https://zoe.example/', 'https://licence.example/pd', 'https://photos.example/a',
+  ])
+})
+
+test('photos are called stand-ins only when they are', async () => {
+  const said = 'The photos are stand-ins from other places. They don’t show this apartment.'
+  for (const standIn of [credit('a'), null]) {
+    saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 2, outNote: 'Bent', inPhotos: [photo('a', { standIn })] })]
+    for (const page of ['move-in', 'review']) {
+      window.location.hash = `#/${page}`
+      render(<App />)
+      await screen.findByRole('img')
+      expect(screen.queryAllByText(said), page).toHaveLength(standIn ? 1 : 0)
+      cleanup()
+    }
+    window.location.hash = '#/report'
+    render(<App />)
+    await screen.findByRole('img')
+    expect(screen.queryAllByRole('heading', { name: 'Photo credits' })).toHaveLength(standIn ? 1 : 0)
+    cleanup()
+  }
 })
 
 test('the review page has one row of links to its sections, with their counts', async () => {

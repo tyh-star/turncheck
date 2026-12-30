@@ -235,13 +235,17 @@ class InspectionApiTest {
 
     @Test
     void creditsOnlyTheDemoPhotos() throws Exception {
-        byte[] demo = Files.readAllBytes(Path.of("demo", "photos", "21-in.jpg"));
+        byte[] demo = Files.readAllBytes(Path.of("demo", "photos", "07-in.jpg"));
         JsonNode view = send(201, multipart("/api/items/" + id(1) + "/photos")
                 .file(new MockMultipartFile("file", "any-name.jpg", null, demo)).param("date", "MOVE_IN"));
-        assertTrue(item(view, 1).get("inPhotos").get(0).get("standIn").asBoolean());
+        JsonNode credit = item(view, 1).get("inPhotos").get(0).get("standIn");
+        assertEquals("HomeSpot HQ", credit.get("photographer").asString());
+        assertEquals("CC BY 2.0", credit.get("licence").asString());
+        assertEquals("http://www.homespothq.com/", credit.get("photographerLink").asString());
+        assertTrue(credit.get("source").asString().startsWith("https://www.flickr.com/"));
         view = send(201, multipart("/api/items/" + id(1) + "/photos")
-                .file(new MockMultipartFile("file", "21-in.jpg", null, TestFiles.jpeg(40, 30))).param("date", "MOVE_OUT"));
-        assertFalse(item(view, 1).get("outPhotos").get(0).get("standIn").asBoolean(), "the content counts, not the name");
+                .file(new MockMultipartFile("file", "07-in.jpg", null, TestFiles.jpeg(40, 30))).param("date", "MOVE_OUT"));
+        assertTrue(item(view, 1).get("outPhotos").get(0).get("standIn").isNull(), "the content counts, not the name");
     }
 
     // ---- photo check ----

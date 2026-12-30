@@ -49,9 +49,11 @@ class InspectionStore {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final JdbcClient db;
+    private final StandInPhotos standIns;
 
-    InspectionStore(JdbcClient db) {
+    InspectionStore(JdbcClient db, StandInPhotos standIns) {
         this.db = db;
+        this.standIns = standIns;
     }
 
     // ---- inspection ----
@@ -118,9 +120,10 @@ class InspectionStore {
 
     // ---- photos ----
 
-    void insertPhoto(long itemId, Phase phase, PhotoStore.Stored photo, boolean standIn) {
-        db.sql("insert into photo (id, item_id, phase, width, height, stand_in, created_at) values (?, ?, ?, ?, ?, ?, ?)")
-                .params(photo.id(), itemId, phase.name(), photo.width(), photo.height(), standIn, OffsetDateTime.now())
+    /** @param standInFile the name of the demo photo this is, or null */
+    void insertPhoto(long itemId, Phase phase, PhotoStore.Stored photo, String standInFile) {
+        db.sql("insert into photo (id, item_id, phase, width, height, stand_in_file, created_at) values (?, ?, ?, ?, ?, ?, ?)")
+                .params(photo.id(), itemId, phase.name(), photo.width(), photo.height(), standInFile, OffsetDateTime.now())
                 .update();
     }
 
@@ -128,7 +131,8 @@ class InspectionStore {
         Map<Long, List<Photo>> byItem = new HashMap<>();
         db.sql("select * from photo where phase = ? order by created_at").param(phase.name()).query(rs -> {
             byItem.computeIfAbsent(rs.getLong("item_id"), k -> new ArrayList<>())
-                    .add(new Photo(rs.getString("id"), rs.getInt("width"), rs.getInt("height"), rs.getBoolean("stand_in")));
+                    .add(new Photo(rs.getString("id"), rs.getInt("width"), rs.getInt("height"),
+                            standIns.credit(rs.getString("stand_in_file"))));
         });
         return byItem;
     }

@@ -90,7 +90,7 @@ Each reading is checked on the server before anyone sees it:
 
 An answer that fails is sent back once, as with the labels. Every rejected answer stays in the AI check log. If one reading fails, the app shows the other one and says so. When the note or a photo changes, the findings for that item are cleared.
 
-**The photo check has not been measured yet.** We tried it only on the nine demo photos, which we also used to write the prompt. It can miss things, and it can point to harmless marks or reflections.
+**The photo check has not been measured yet.** We tried it only on nine earlier demo photos, which we also used to write the prompt. It can miss things, and it can point to harmless marks or reflections.
 
 ## Results
 
@@ -147,7 +147,9 @@ node scripts/demo-setup.mjs "path\to\workbook.xlsx" --after-import
 
 The script changes nothing if the record doesn't match the workbook or already has entries or photos.
 
-The photos are stand-ins. They show one real apartment, not the made-up one in the sample data. They were taken by Aaron Gustafson and are published under CC BY-SA 2.0. See [demo/photos/SOURCES.md](demo/photos/SOURCES.md).
+Every item has a move-in and a move-out photo, except item 22 (Bedroom, Walls). It has no move-in photo, because its move-in record says "Not checked, boxes in the way".
+
+The photos are stand-ins. They are real photographs by 20 photographers and organizations, but they show other places, not the made-up apartment in the sample data. For 10 items the two photos even show different places. [demo/photos/SOURCES.md](demo/photos/SOURCES.md) says what each pair really shows. The report lists the photographers and licences of the photos in it, from `demo/photos/credits.json`.
 
 ## Data
 

@@ -106,7 +106,7 @@ public class InspectionService {
             return change(() -> {
                 requireOpen();
                 requireItem(itemId);
-                store.insertPhoto(itemId, moveIn ? Phase.MOVE_IN : Phase.MOVE_OUT, stored, standIns.contains(upload));
+                store.insertPhoto(itemId, moveIn ? Phase.MOVE_IN : Phase.MOVE_OUT, stored, standIns.fileOf(upload));
                 store.clearPhotoCheck(itemId);
                 return null;
             }, x -> { });

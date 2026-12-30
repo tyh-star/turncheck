@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { api } from '../api'
 import { AddItem } from '../parts/AddItem'
 import { Button, ErrorNotice, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
+import { StandInNote } from '../parts/Credits'
 import { NoteText } from '../parts/NoteText'
 import { PhotoEditor } from '../parts/Photos'
 import { allItems, useAction, useInspection } from '../state'
@@ -89,6 +90,7 @@ function Record() {
             </p>
           </Notice>
         )}
+        <StandInNote items={allItems(view)} />
         {added && <Notice tone="done">“{added}” was added.</Notice>}
         {locked && <Notice>The report is final. Reopen it on the Report page to make changes.</Notice>}
       </div>

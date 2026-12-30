@@ -34,6 +34,8 @@ create table if not exists photo (
     created_at timestamp with time zone not null
 );
 alter table photo add column if not exists stand_in boolean default false not null;
+-- Which file in demo/photos this is, for the credits. Null for every other photo. It replaces stand_in.
+alter table photo add column if not exists stand_in_file varchar(200);
 
 -- One row per finished AI step: what the two readings add up to. Older rows are kept with active = false.
 create table if not exists suggestion (
