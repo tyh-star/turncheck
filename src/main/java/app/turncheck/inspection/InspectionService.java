@@ -329,7 +329,17 @@ public class InspectionService {
 
     // ---- reading ----
 
+    /**
+     * Everything the screens show. It is read under the same lock as every write, because it takes several queries: an
+     * answer that is saved between two of them would show up as a suggestion without its readings.
+     */
     public InspectionView view() {
+        synchronized (lock) {
+            return read();
+        }
+    }
+
+    private InspectionView read() {
         InspectionStore.Header header = store.header().orElse(null);
         List<Item> items = store.items();
         Map<Long, List<Photo>> inPhotos = store.photos(Phase.MOVE_IN);
