@@ -104,11 +104,11 @@ function Record() {
                 <thead className={PHONE.head}>
                   <tr className="border-y border-ink text-[0.9rem]">
                     <th scope="col" className="w-10 py-1.5 font-semibold">No.</th>
-                    <th scope="col" className="w-[21%] py-1.5 pr-3 font-semibold">What to check</th>
-                    <th scope="col" className="w-[17%] py-1.5 pr-3 font-semibold">Age at move-in</th>
-                    <th scope="col" className="w-[13%] py-1.5 pr-3 font-semibold">Rating</th>
+                    <th scope="col" className="w-[19%] py-1.5 pr-3 font-semibold">What to check</th>
+                    <th scope="col" className="w-[15%] py-1.5 pr-3 font-semibold">Age at move-in</th>
+                    <th scope="col" className="w-[12%] py-1.5 pr-3 font-semibold">Rating</th>
                     <th scope="col" className="py-1.5 pr-3 font-semibold">Note</th>
-                    <th scope="col" className="w-[23%] py-1.5 font-semibold">Move-in photos</th>
+                    <th scope="col" className="w-[27%] py-1.5 font-semibold">Move-in photos</th>
                   </tr>
                 </thead>
                 <tbody className={PHONE.table}>

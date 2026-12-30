@@ -58,6 +58,7 @@ export function Review() {
         <PhotoChecks />
         <StandInNote items={items} />
         <p className="max-w-[80ch] border-y border-ink py-2 font-semibold">{NOTICE}</p>
+        {items.some(agreedQuotes) && <p>Highlighted words are the first reading’s evidence.</p>}
       </div>
 
       <nav aria-label="Sections" className="mb-8 flex flex-wrap gap-x-6 border-b border-ink bg-paper sm:sticky sm:top-0 sm:z-10 sm:-mx-10 sm:flex-nowrap sm:overflow-x-auto sm:px-10">
@@ -191,8 +192,13 @@ function Record({ item }: { item: Item }) {
   const quotes = agreedQuotes(item)
   const split = item.suggestion?.status === 'READINGS_DIFFER'
   return (
-    <article aria-labelledby={`item-${item.id}`} className="grid gap-x-8 gap-y-4 border-b border-rule py-6 lg:grid-cols-[1fr_1fr_350px]">
-      <header className="lg:col-span-3">
+    // Both dates share the rows for the rating, the note and the photo, so the photos line up. On a phone they stay
+    // side by side until there is a finding, which needs a large photo.
+    <article
+      aria-labelledby={`item-${item.id}`}
+      className={`grid gap-x-4 border-b border-rule py-6 lg:grid-cols-[1fr_1fr_350px] lg:grid-rows-[repeat(6,auto)_1fr] lg:gap-x-8 ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
+    >
+      <header className="col-span-full">
         <h3 id={`item-${item.id}`} className="scroll-mt-16 font-serif text-[1.25rem] font-semibold">
           {item.name}
           {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 py-0.5 font-sans text-base font-semibold text-alarm">Unsafe</span>}
@@ -201,12 +207,12 @@ function Record({ item }: { item: Item }) {
           {item.room}, item {item.number}. Age at move-in: <Age item={item} />{!hasPhotos(item) && '. No photos'}
         </p>
       </header>
-      <Side title="Move-in" note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" />}>
+      <Side title="Move-in" note={<NoteText text={item.inNote} quotes={quotes} />} photos={<PhotoRow item={item} date="MOVE_IN" size="review" />}>
         <RatingText rating={item.inRating} missing="No rating" />
       </Side>
       <MoveOutSide item={item} quotes={quotes} />
       {split && <SplitReadings item={item} />}
-      <div className={`lg:border-l lg:border-rule lg:pl-6 ${split ? 'lg:col-start-3 lg:row-span-2 lg:row-start-2' : ''}`}>
+      <div className="mt-4 max-lg:col-span-full lg:col-start-3 lg:row-span-6 lg:row-start-2 lg:border-l lg:border-rule lg:pl-6">
         {item.needsDecision ? <Decide item={item} />
           : item.outcome === 'CANNOT_COMPARE' ? <p><strong>Can’t be compared.</strong> {whyNotCompared(item)}</p>
           : item.outcome === null ? <p><strong>Not rated yet.</strong> Rate it on the move-out page.</p>
@@ -226,7 +232,7 @@ function SplitReadings({ item }: { item: Item }) {
   const { readings, message } = item.suggestion!
   const valid = readings.filter((r) => r.label !== null || r.status === 'NOTHING_NEW')
   return (
-    <section aria-label={`Two readings of ${item.name}`} className="border-t border-ink pt-3 lg:col-span-2 lg:col-start-1 lg:row-start-3">
+    <section aria-label={`Two readings of ${item.name}`} className="mt-4 border-t border-ink pt-3 max-lg:col-span-full lg:col-span-2 lg:col-start-1 lg:row-start-6">
       <h4 className="font-semibold">Readings differ: your call</h4>
       <p className="text-[0.95rem] text-soft">
         {message}
@@ -265,10 +271,10 @@ function OneReading({ item, reading }: { item: Item; reading: Reading }) {
 
 function Side({ title, note, photos, children }: { title: string; note: ReactNode; photos: ReactNode; children: ReactNode }) {
   return (
-    <div className="space-y-2">
-      <h4 className="flex justify-between border-b border-rule pb-1 text-soft">{title} <span className="text-ink">{children}</span></h4>
-      {note}
-      {photos}
+    <div className="row-span-3 mt-4 grid min-w-0 grid-rows-subgrid gap-y-2 lg:row-start-2">
+      <h4 className="flex flex-wrap items-end justify-between gap-x-2 border-b border-rule pb-1 text-soft">{title} <span className="text-ink">{children}</span></h4>
+      <div>{note}</div>
+      <div>{photos}</div>
     </div>
   )
 }
@@ -321,18 +327,17 @@ function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
     </>
   )
   return (
-    <Side
-      title="Move-out"
-      note={note}
-      photos={
-        <>
-          <PhotoRow item={item} date="MOVE_OUT" findings={openFindings(item)} />
-          <PhotoCheck item={item} added={draft?.added ?? []} onAdd={add} />
-        </>
-      }
-    >
-      <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
-    </Side>
+    <>
+      <Side title="Move-out" note={note} photos={<PhotoRow item={item} date="MOVE_OUT" size="review" findings={openFindings(item)} />}>
+        <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
+      </Side>
+      <PhotoCheck
+        item={item}
+        className="mt-3 max-lg:col-span-full lg:col-start-2 lg:row-start-5"
+        added={draft?.added ?? []}
+        onAdd={add}
+      />
+    </>
   )
 }
 
@@ -467,7 +472,7 @@ function SuggestionText({ item }: { item: Item }) {
       )}
       <p>{first.reason}</p>
       <p className="text-[0.95rem] text-soft">
-        <strong className="text-ink">Two readings agree.</strong> The highlighted words are the first reading’s evidence.
+        <strong className="text-ink">Two readings agree.</strong>
         {rejected > 0 && <> {count(rejected, 'answer')} failed a check on the way. <a className="text-pen underline" href="#/check-log">See why</a></>}
       </p>
       <details className="text-[0.95rem]">

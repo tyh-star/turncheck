@@ -56,8 +56,9 @@ export function Outlines({ findings }: { findings: PhotoFinding[] }) {
  * @param added       findings whose words are in the note that is being edited
  * @param beforeCheck saves a note that is still being typed, so the AI gets the current one
  */
-export function PhotoCheck({ item, added, onAdd, beforeCheck }: {
+export function PhotoCheck({ item, className = '', added, onAdd, beforeCheck }: {
   item: Item
+  className?: string
   added: number[]
   onAdd: (finding: PhotoFinding) => void
   beforeCheck?: () => Promise<void>
@@ -74,7 +75,7 @@ export function PhotoCheck({ item, added, onAdd, beforeCheck }: {
     await run(() => api.checkPhotos(item.id))
   }
   return (
-    <section aria-label={`Photo check of ${item.name}`} className="space-y-3">
+    <section aria-label={`Photo check of ${item.name}`} className={`space-y-3 ${className}`}>
       {item.checkingPhotos ? (
         <p role="status" className="font-semibold">Checking the {outPhotos.length > 1 ? 'photos' : 'photo'}…</p>
       ) : check && (
@@ -136,7 +137,7 @@ function Result({ item }: { item: Item }) {
           : `The AI points to ${count(openFindings(item).length, 'place')}. Look for yourself.`}
       </p>
       {status === 'ONE_READING' && <p>Only one of the two readings gave a result. The other one: {message}</p>}
-      {view === 'DIFFERENT_SPOT' && <p>The two photos show different spots, so they can’t show whether this is new.</p>}
+      {view === 'DIFFERENT_SPOT' && <p>The AI can’t tell that both photos show the same spot, so it doesn’t say what is new.</p>}
       {status === 'BOTH_READINGS' && view === null && (
         <p>The readings don’t agree that the photos show the same spot, so don’t rely on them for what is new.</p>
       )}

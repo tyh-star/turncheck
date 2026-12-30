@@ -172,7 +172,7 @@ test('Review shows where to look, what to check and what the note already says',
   expect(first).not.toContain('Only one reading saw this')
   expect(second).toContain('Not in the note')
   expect(second).toContain('Only one reading saw this')
-  expect(check.getByText('The two photos show different spots, so they can’t show whether this is new.')).toBeTruthy()
+  expect(check.getByText('The AI can’t tell that both photos show the same spot, so it doesn’t say what is new.')).toBeTruthy()
 
   expect(outlines().map((o) => [o.dataset.outline, o.style.left, o.style.top, o.style.width, o.style.height, o.parentElement!.querySelector('img')!.alt]))
     .toEqual([['2', '25%', '50%', '10%', '20%', 'Coat shelf, move-out photo 1'], ['1', '25%', '50%', '10%', '20%', 'Coat shelf, move-out photo 2']])
@@ -202,6 +202,21 @@ test('the report never shows a finding, only how many are open, and can still be
   expect(outlines()).toEqual([])
   expect(document.body.textContent).not.toMatch(/Bracket hangs down|Dark smudge|Feel the edge/)
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Finalize report' }).disabled).toBe(false)
+})
+
+test('Review says once what the highlighted words are', async () => {
+  const reading = (number: number) => ({ number, status: 'LABELLED', label: 'DAMAGE', reason: 'It is bent.', quotes: ['Bent'], message: null, rejectedAnswers: 0 })
+  const suggestion = { id: 1, status: 'SUGGESTED', label: 'DAMAGE', message: null, model: 'test', createdAt: '2026-01-02T10:00:00Z', readings: [reading(1), reading(2)] } as unknown as Item['suggestion']
+  const said = 'Highlighted words are the first reading’s evidence.'
+  saved = [1, 2].map((n) => item(n, 'Hallway', `Lamp ${n}`, { outRating: 2, outNote: 'Bent' }))
+  open('review')
+  await screen.findByRole('heading', { name: /^Got worse/ })
+  expect(screen.queryByText(said)).toBeNull()
+  cleanup()
+  saved = saved.map((i) => ({ ...i, suggestion }))
+  open('review')
+  expect(await screen.findAllByText('Two readings agree.')).toHaveLength(2)
+  expect(screen.getAllByText(said)).toHaveLength(1)
 })
 
 test('a missing reading, a failed check and a missing key are all said plainly', async () => {

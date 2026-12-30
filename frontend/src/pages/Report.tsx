@@ -18,6 +18,7 @@ export function Report() {
   const cannot = items.filter((i) => i.outcome === 'CANNOT_COMPARE')
   const better = items.filter((i) => i.outcome === 'BETTER')
   const unchanged = items.filter((i) => i.outcome === 'SAME' && (!i.needsDecision || i.decision?.finalLabel === 'NO_NEW_ISSUE'))
+  const withoutPhotos = unchanged.filter((i) => !hasPhotos(i))
   const open = items.filter((i) => i.outcome === null)
   const withLabel = (label: FinalLabel) => changed.filter((i) => i.decision?.finalLabel === label).length
 
@@ -71,31 +72,34 @@ export function Report() {
           <p className="mt-4 font-semibold">{NOTICE}</p>
         </section>
 
-        <Section title="Items with a label" items={changed} />
+        <Section title="What got worse or is new" items={changed} />
         <Section title="Can’t be compared" intro="A rating is missing on at least one date, so this report makes no claim about a change." items={cannot} />
         <Section title="Got better" items={better} />
         {unchanged.length > 0 && (
-          <section className="border-t-2 border-ink py-6">
-            <h2 className="font-serif text-[1.45rem] font-semibold">No change</h2>
-            <ul className="mt-2 space-y-3">
-              {unchanged.filter((i) => !hasPhotos(i)).map((i) => (
-                <li key={i.id} className="break-inside-avoid">
-                  <p><strong>{i.room}, {i.name}.</strong> Item {i.number}. {i.outRating} on both dates.{!i.inNote && !i.outNote && ' No notes.'}</p>
-                  {(i.inNote || i.outNote) && (
-                    <div className="grid grid-cols-2 gap-x-8">
-                      <ShortNote date="Move-in" text={i.inNote} />
-                      <ShortNote date="Move-out" text={i.outNote} />
-                    </div>
-                  )}
-                  {i.decision?.note && <p><strong>Manager’s note:</strong> {i.decision.note}</p>}
-                </li>
-              ))}
-            </ul>
+          <section className="border-t-2 border-ink py-6 print:py-3">
+            <h2 className="break-after-avoid font-serif text-[1.45rem] font-semibold">No change</h2>
+            {/* An empty list here would let a page end between the heading and the first item. */}
+            {withoutPhotos.length > 0 && (
+              <ul className="mt-2 space-y-3">
+                {withoutPhotos.map((i) => (
+                  <li key={i.id} className="break-inside-avoid">
+                    <p><strong>{i.room}, {i.name}.</strong> Item {i.number}. {i.outRating} on both dates.{!i.inNote && !i.outNote && ' No notes.'}</p>
+                    {(i.inNote || i.outNote) && (
+                      <div className="grid grid-cols-2 gap-x-8">
+                        <ShortNote date="Move-in" text={i.inNote} />
+                        <ShortNote date="Move-out" text={i.outNote} />
+                      </div>
+                    )}
+                    {i.decision?.note && <p><strong>Manager’s note:</strong> {i.decision.note}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
             {unchanged.filter(hasPhotos).map((i) => <Entry key={i.id} item={i} />)}
           </section>
         )}
         {open.length > 0 && (
-          <section className="border-t-2 border-ink py-6">
+          <section className="border-t-2 border-ink py-6 print:py-3">
             <h2 className="font-serif text-[1.45rem] font-semibold">Not entered yet</h2>
             <p className="mt-2">{open.map((i) => `${i.room}, ${i.name}`).join('; ')}</p>
           </section>
@@ -114,9 +118,9 @@ function ShortNote({ date, text }: { date: string; text: string }) {
 function Section({ title, intro, items }: { title: string; intro?: string; items: Item[] }) {
   if (items.length === 0) return null
   return (
-    <section className="border-t-2 border-ink pt-6">
+    <section className="border-t-2 border-ink pt-6 print:pt-3">
       <h2 className="break-after-avoid font-serif text-[1.45rem] font-semibold">{title}</h2>
-      {intro && <p className="text-soft">{intro}</p>}
+      {intro && <p className="break-after-avoid text-soft">{intro}</p>}
       {items.map((item) => <Entry key={item.id} item={item} />)}
     </section>
   )
@@ -125,7 +129,7 @@ function Section({ title, intro, items }: { title: string; intro?: string; items
 function Entry({ item }: { item: Item }) {
   const { decision } = item
   return (
-    <article className="break-inside-avoid border-b border-rule py-5 last:border-b-0">
+    <article className="break-inside-avoid border-b border-rule py-5 last:border-b-0 print:py-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h3 className="font-serif text-[1.2rem] font-semibold">
           {item.room}, {item.name}
@@ -139,19 +143,19 @@ function Entry({ item }: { item: Item }) {
       </div>
       <p className="text-soft">Item {item.number}. Age at move-in: {item.age || 'not given'}{!hasPhotos(item) && '. No photos'}</p>
       {item.outcome === 'CANNOT_COMPARE' && <p>{whyNotCompared(item)}</p>}
-      <div className="mt-3 grid grid-cols-2 gap-8">
-        <div className="space-y-2">
+      <div className="mt-3 grid grid-cols-2 gap-8 print:mt-1 print:gap-6">
+        <div className="space-y-2 print:space-y-1">
           <p className="flex justify-between border-b border-rule pb-1"><span className="text-soft">Move-in</span> <RatingText rating={item.inRating} missing="No rating" /></p>
           <NoteText text={item.inNote} />
-          <PhotoRow item={item} date="MOVE_IN" />
+          <PhotoRow item={item} date="MOVE_IN" size="report" />
         </div>
-        <div className="space-y-2">
+        <div className="space-y-2 print:space-y-1">
           <p className="flex justify-between border-b border-rule pb-1">
             <span className="text-soft">Move-out</span>
             <RatingText rating={item.outRating} missing={item.outStatus === 'COULD_NOT_CHECK' ? 'Couldn’t check' : 'No rating'} />
           </p>
           <NoteText text={item.outNote} />
-          <PhotoRow item={item} date="MOVE_OUT" />
+          <PhotoRow item={item} date="MOVE_OUT" size="report" />
         </div>
       </div>
       {decision?.note && <p className="mt-3"><strong>Manager’s note:</strong> {decision.note}</p>}

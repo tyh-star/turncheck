@@ -122,6 +122,7 @@ test('the report credits each photographer in it, and links nowhere else', async
   ]
   window.location.hash = '#/report'
   render(<App />)
+  expect(await screen.findByRole('heading', { name: 'What got worse or is new' })).toBeTruthy()
   const credits = within((await screen.findByRole('heading', { name: 'Photo credits' })).parentElement!)
   expect(credits.getAllByRole('listitem').map(textOf)).toEqual([
     'Ada Example, CC BY 2.0: items 2, 3. Some are cropped.',

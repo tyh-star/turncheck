@@ -59,7 +59,7 @@
 
 @media print {
   @page {
-    size: letter;
+    /* No paper size, so that Letter and A4 both print as chosen. */
     margin: 16mm 15mm;
   }
   html {

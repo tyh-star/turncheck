@@ -162,7 +162,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
       <div className="space-y-2 border-l-4 border-rule pl-3">
         <p>At move-in: <RatingText rating={item.inRating} missing="no rating" /></p>
         <NoteText text={item.inNote} empty="No move-in note" />
-        <PhotoRow item={item} date="MOVE_IN" />
+        <PhotoRow item={item} date="MOVE_IN" size="large" />
       </div>
 
       <fieldset disabled={locked}>
