@@ -27,14 +27,45 @@ export function onlyAddsWords(oldNote: string, newNote: string): boolean {
   return false
 }
 
-/** Above the box, or beside it when there is no room above. */
-const tagPlace = ({ x, y, w }: PhotoFinding['box']) =>
-  y >= 0.12 ? '-left-1 bottom-full mb-1' : x + w < 0.85 ? '-top-1 left-full ml-1' : '-top-1 right-full mr-1'
+type Rect = { x: number; y: number; w: number; h: number }
+const PLACES = {
+  above: '-left-1 bottom-full mb-1', aboveRight: '-right-1 bottom-full mb-1',
+  right: '-top-1 left-full ml-1', left: '-top-1 right-full mr-1',
+  below: '-left-1 top-full mt-1', belowRight: '-right-1 top-full mt-1',
+}
+type Place = keyof typeof PLACES
+const touch = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/**
+ * Where each number goes: inside the photo, never on another number, and not on another outline if that can be
+ * avoided. Measured in pixels for the smallest size a photo with outlines has.
+ *
+ * @param shape the photo's width divided by its height
+ */
+export function placeTags(boxes: Rect[], shape: number): { place: Place; tag: Rect }[] {
+  const [width, height, w, h, gap] = [260 * shape, 260, 22, 24, 4]
+  const real = boxes.map((b) => ({ x: b.x * width, y: b.y * height, w: b.w * width, h: b.h * height }))
+  const placed: { place: Place; tag: Rect }[] = []
+  real.forEach((b, n) => {
+    const [leftmost, rightmost] = [b.x - gap, b.x + b.w + gap - w]
+    const at = (place: Place, x: number, y: number) => ({ place, tag: { x, y, w, h } })
+    const options = [
+      at('above', leftmost, b.y - gap - h), at('aboveRight', rightmost, b.y - gap - h),
+      at('right', b.x + b.w + gap, b.y - gap), at('left', b.x - gap - w, b.y - gap),
+      at('below', leftmost, b.y + b.h + gap), at('belowRight', rightmost, b.y + b.h + gap),
+    ]
+    const inside = ({ tag }: { tag: Rect }) => tag.x >= -gap && tag.y >= -gap && tag.x + w <= width + gap && tag.y + h <= height + gap
+    const free = options.filter((o) => inside(o) && placed.every((p) => !touch(p.tag, o.tag)))
+    placed.push(free.find((o) => real.every((other, m) => m === n || !touch(other, o.tag))) ?? free[0] ?? options[0])
+  })
+  return placed
+}
 
 /** The numbered places on one photo. They are drawn over it. The photo itself is never changed. */
-export function Outlines({ findings }: { findings: PhotoFinding[] }) {
+export function Outlines({ findings, shape }: { findings: PhotoFinding[]; shape: number }) {
   const percent = (part: number) => `${part * 100}%`
-  return findings.map(({ id, number, box }) => (
+  const tags = placeTags(findings.map((f) => f.box), shape)
+  return findings.map(({ id, number, box }, n) => (
     <span
       key={id}
       aria-hidden="true"
@@ -42,7 +73,7 @@ export function Outlines({ findings }: { findings: PhotoFinding[] }) {
       style={{ left: percent(box.x), top: percent(box.y), width: percent(box.w), height: percent(box.h) }}
       className="pointer-events-none absolute border-2 border-white outline-2 outline-ink"
     >
-      <span className={`absolute bg-ink px-1.5 text-[0.95rem] leading-6 font-semibold text-white ${tagPlace(box)}`}>
+      <span className={`absolute z-1 bg-ink px-1.5 text-[0.95rem] leading-6 font-semibold text-white ${PLACES[tags[n].place]}`}>
         {number}
       </span>
     </span>

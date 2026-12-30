@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
-import { onlyAddsWords } from '../parts/PhotoCheck'
+import { onlyAddsWords, placeTags } from '../parts/PhotoCheck'
 import type { Inspection, Item } from '../types'
 import { checked, finding, inspection, item, photo } from './inspection'
 
@@ -238,4 +238,20 @@ test('a missing reading, a failed check and a missing key are all said plainly',
   more = { ai: { available: false, model: '', running: false, done: 0, total: 0, waiting: 0 } }
   open('review')
   expect(await region('Coat shelf')).toBe('The photo check is unavailable because no API key is set.')
+})
+
+test('the numbers on a photo never cover each other, also on a narrow photo', () => {
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  const large = { x: 0.37, y: 0.26, w: 0.6, h: 0.55 }
+  const sets = [
+    [large, { x: 0.18, y: 0.05, w: 0.25, h: 0.19 }, { x: 0.38, y: 0.32, w: 0.08, h: 0.04 }],
+    [large, large, large],
+    [{ x: 0, y: 0, w: 1, h: 0.5 }, { x: 0, y: 0.5, w: 1, h: 0.5 }, { x: 0.4, y: 0.4, w: 0.1, h: 0.1 }],
+  ]
+  for (const shape of [0.46, 1, 1.78]) {
+    for (const boxes of sets) {
+      const [a, b, c] = placeTags(boxes, shape).map((t) => t.tag)
+      expect([overlap(a, b), overlap(a, c), overlap(b, c)], `${shape} ${JSON.stringify(boxes)}`).toEqual([false, false, false])
+    }
+  }
 })

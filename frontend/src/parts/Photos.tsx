@@ -32,7 +32,7 @@ function OnePhoto({ photo, name, size, findings = [] }: { photo: Photo; name: st
       className={`relative block ${SIZES[size]}`}
     >
       <img src={photoUrl(photo.id)} width={photo.width} height={photo.height} alt={name} className="block h-auto w-full shadow-[0_0_0_1px_var(--color-rule)]" />
-      <Outlines findings={findings.filter((f) => f.photoId === photo.id)} />
+      <Outlines findings={findings.filter((f) => f.photoId === photo.id)} shape={photo.width / photo.height} />
     </button>
   )
 }
