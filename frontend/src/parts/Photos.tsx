@@ -36,7 +36,7 @@ const SIZES = {
   // Move-in record: tiles of one size. The photo is cut to fit and opens whole.
   tile: { frame: 'min-w-0 flex-1', photo: 'size-full overflow-hidden rounded-photo' },
   // The photos take the height that is left, so a frame can be wider than its photo.
-  review: { frame: `${FRAME} min-w-0 items-center! justify-center overflow-hidden rounded-photo bg-mat max-lg:flex-1 max-lg:aspect-[4/3] lg:[flex:calc(9*var(--shape))]`, photo: IN_FRAME },
+  review: { frame: `${FRAME} min-w-0 max-lg:items-center max-lg:justify-center max-lg:overflow-hidden max-lg:rounded-photo max-lg:bg-mat max-lg:flex-1 max-lg:aspect-[4/3] lg:[flex:calc(9*var(--shape))]`, photo: `${IN_FRAME} lg:overflow-hidden lg:rounded-photo` },
   report: { frame: `${FRAME} aspect-[4/3]`, photo: IN_FRAME },
 }
 type Size = keyof typeof SIZES

@@ -48,7 +48,7 @@ Then open `http://<this computer's address>:8080` on the phone.
 
 1. **Move-in record.** Choose an Excel workbook with a Move-in tab. The record appears by room, missing ratings are flagged, and photos can be added.
 2. **Move-out entry.** One room at a time on a phone: a rating from 1 to 5, a note, a photo, or "Couldn't check". Each entry is saved as it is made. While still in the room, the AI can check a photo and say where to look more closely.
-3. **Review.** What changed, unsafe items first, one item at a time: both ratings, both notes, both photos, the suggestion and the decision on one screen. The words a suggestion relies on are underlined in the original note. A strip of small photos below holds every item and shows what is decided.
+3. **Review.** What changed, unsafe items first, one item at a time: both ratings, both notes, both photos, the suggestion and the decision on one screen. The words a suggestion relies on are underlined in the original note. A list on the left goes room by room and shows how each rating changed, or the label once a person has chosen it.
 4. **Report.** Ready to print, with photos from both dates. It holds only labels a person chose and can't be finalized while an item is waiting for a decision.
 
 A finished report from the sample data: [demo/report/move-out-report.pdf](demo/report/move-out-report.pdf).

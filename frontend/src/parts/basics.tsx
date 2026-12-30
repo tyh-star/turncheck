@@ -22,6 +22,7 @@ export function Button({ kind = 'plain', className = '', ...props }: ButtonProps
 
 const TONE: Record<FinalLabel, string> = { NORMAL_WEAR: 'wear', DAMAGE: 'damage', MAINTENANCE: 'repair', NO_NEW_ISSUE: 'same' }
 const OUTLINED: Record<string, string> = { wear: 'border-wear text-wear', damage: 'border-damage text-damage', repair: 'border-repair text-repair', same: 'border-same text-same' }
+export const INKED: Record<FinalLabel, string> = { NORMAL_WEAR: 'text-wear', DAMAGE: 'text-damage', MAINTENANCE: 'text-repair', NO_NEW_ISSUE: 'text-same' }
 export const FILLED: Record<FinalLabel, string> = { NORMAL_WEAR: 'bg-wear', DAMAGE: 'bg-damage', MAINTENANCE: 'bg-repair', NO_NEW_ISSUE: 'bg-same' }
 
 /** The words tell the labels apart, colour only helps. A dashed outline is a suggestion, a filled tag is a person's decision. */
@@ -53,20 +54,6 @@ export function UnsafeTag() {
   return <span className="ml-3 inline-block rounded-ctl bg-alarm px-2.5 py-0.5 align-[0.12em] text-[0.95rem] leading-snug font-semibold tracking-normal text-onact">Unsafe</span>
 }
 
-/** Both ratings as large tiles in their colours. Hidden from screen readers, because the ratings are written out beside the photos. */
-export function Jump({ from, to }: { from: number | null; to: number | null }) {
-  const tile = (rating: number | null) => (
-    <span className={`inline-flex size-[1.35em] items-center justify-center rounded-[0.28em] border ${rating === null ? 'border-edge text-soft' : RATING_COLOUR[rating]}`}>{rating ?? '–'}</span>
-  )
-  return (
-    <span aria-hidden="true" className="inline-flex items-center gap-[0.4em] text-[1.9rem] leading-none font-semibold tabular-nums short:text-[1.5rem]">
-      {tile(from)}
-      <svg viewBox="0 0 24 12" className="h-[0.42em] text-soft" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M1 6h21M17 1l5 5-5 5" /></svg>
-      {tile(to)}
-    </span>
-  )
-}
-
 /** Both ratings as one figure. Hidden from screen readers, because the ratings are written out beside the photos. */
 export function Change({ from, to, className = '' }: { from: number | null; to: number | null; className?: string }) {
   return (
@@ -92,6 +79,17 @@ export function RatingText({ rating, missing }: { rating: number | null; missing
   return (
     <span className={`font-semibold tabular-nums ${rating === 1 ? 'text-alarm' : ''}`}>
       {rating} <span className="font-normal">{RATING_WORDS[rating]}</span>
+    </span>
+  )
+}
+
+/** A rating as it looks on the move-out entry: the number over its word. */
+export function RatingTile({ rating, missing }: { rating: number | null; missing: string }) {
+  if (rating === null) return <span className="inline-flex min-h-[3.1rem] items-center rounded-ctl border border-edge px-3 font-semibold">{missing}</span>
+  return (
+    <span className={`inline-flex min-h-[3.1rem] min-w-[4.2rem] flex-col items-center justify-center rounded-ctl border px-2 leading-none ${RATING_COLOUR[rating]}`}>
+      <span className="text-[1.45rem] font-semibold tabular-nums">{rating}</span>{' '}
+      <span className="mt-1 text-[0.8rem]">{RATING_WORDS[rating]}</span>
     </span>
   )
 }

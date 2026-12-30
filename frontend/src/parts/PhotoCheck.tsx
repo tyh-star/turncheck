@@ -99,7 +99,6 @@ export function Outlines({ findings, shape }: { findings: PhotoFinding[]; shape:
 export function PhotoCheck({ item, className = '', added, onAdd, beforeCheck, inReview = false }: {
   item: Item
   className?: string
-  /** Review also offers to check the photos of every other item. */
   inReview?: boolean
   added: number[]
   onAdd: (finding: PhotoFinding) => void
@@ -112,6 +111,8 @@ export function PhotoCheck({ item, className = '', added, onAdd, beforeCheck, in
   const section = useRef<HTMLElement>(null)
   useFocusAfter(() => (busy ? null : section.current), [busy, added.length, item.checkingPhotos])
   if (outPhotos.length === 0 || (locked && !check)) return null
+  // On the Review page the button stands beside the photo, and this part appears with the answer.
+  if (inReview && !check && !item.checkingPhotos && view.ai.available) return null
 
   const shown = check?.findings.filter((f) => f.state !== 'CLOSED') ?? []
   const start = async () => {
@@ -161,11 +162,8 @@ export function PhotoCheck({ item, className = '', added, onAdd, beforeCheck, in
       {checkable && !check && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {again}
-          {inReview && view.photoChecks.waiting > 1 && !view.photoChecks.running && (
-            <Button kind="quiet" className="min-h-9! text-[0.95rem]" disabled={busy} onClick={() => run(api.checkAllPhotos)}>Check photos of {view.photoChecks.waiting} items with AI</Button>
-          )}
           <p className="text-[0.92rem] text-soft">
-            {!inReview && 'Optional. '}{PHOTOS_SENT} It says where to look{inReview && ', not what the label is'}.
+            Optional. {PHOTOS_SENT} It says where to look.
             {Math.max(outPhotos.length, item.inPhotos.length) > PHOTOS_PER_DATE && ' Only the first two photos of each date are used.'}
           </p>
         </div>
@@ -189,7 +187,7 @@ function Result({ item }: { item: Item }) {
     )
   }
   return (
-    <div role="status" className="space-y-1">
+    <div role="status" className="flex flex-wrap gap-x-3 gap-y-1">
       <p className="font-semibold">
         {findings.length === 0 ? 'The AI saw nothing to look at more closely. It can miss things.'
           : openFindings(item).length === 0 ? 'Every finding is added or closed.'

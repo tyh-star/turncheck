@@ -31,9 +31,11 @@ afterEach(() => {
 })
 
 const room = () => (screen.getByRole('combobox') as HTMLSelectElement).value
-/** Review shows one item. The others are in the strip. */
-const strip = () => within(screen.getByRole('navigation', { name: 'Items' }))
-const pick = (name: RegExp) => userEvent.click(strip().getByRole('button', { name }))
+/** Review shows one item. All of them are in the list. */
+const list = () => within(screen.getByRole('navigation', { name: 'Items' }))
+/** The buttons of the items. The names of the rooms are buttons too. */
+const itemsIn = (part: HTMLElement) => within(part).getAllByRole('button').filter((b) => b.title)
+const pick = (name: RegExp) => userEvent.click(list().getByRole('button', { name }))
 const textOf = (element: HTMLElement) => element.textContent!.replace(/\s+/g, ' ')
 
 test('phone entry stays in the room when its last rating is set', async () => {
@@ -184,8 +186,8 @@ test('Review starts with the first open item, and a decision leads to the next o
   render(<App />)
   expect((await screen.findByRole('article')).querySelector('h2')!.textContent).toBe('Lamp')
   expect(screen.getByRole('status').textContent).toBe('2 of 3 decided')
-  expect(strip().getAllByRole('button').map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-current')])).toEqual([
-    ['Hallway, Coat shelf, Damage', 'false'], ['Hallway, Lamp, not decided', 'true'], ['Office, Desk, Normal wear', 'false'],
+  expect(itemsIn(screen.getByRole('navigation', { name: 'Items' })).map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-current')])).toEqual([
+    ['Hallway, Coat shelf, Damage', 'false'], ['Hallway, Lamp, not decided', 'true'], ['Office, Desk, Normal wear, 1 place to look at', 'false'],
   ])
 
   await pick(/Desk/)
@@ -216,7 +218,7 @@ test('with the keyboard, the focus goes from a decision to Next and then to the 
   expect(saved.map((i) => i.decision?.finalLabel)).toEqual(['DAMAGE', undefined])
 })
 
-test('the strip in Review holds every item, unsafe ones first, with the number in each group', async () => {
+test('the list in Review holds every item: unsafe ones first, then room by room, with those that need a label on top', async () => {
   saved = [
     item(1, 'Hallway', 'Door'),
     item(2, 'Hallway', 'Coat shelf', { outRating: 2, outNote: 'Bent' }),
@@ -230,17 +232,18 @@ test('the strip in Review holds every item, unsafe ones first, with the number i
   window.location.hash = '#/review'
   render(<App />)
   await screen.findByRole('article')
-  expect(strip().getAllByRole('region').map((group) => [
-    textOf(within(group).getByRole('heading')), within(group).getAllByRole('button').map((b) => b.getAttribute('title')).join('; '),
+  expect(list().getAllByRole('region').map((group) => [
+    textOf(within(group).getByRole('heading')), itemsIn(group).map((b) => b.title).join('; '),
   ])).toEqual([
-    ['Unsafe 1', 'Hallway, Smoke alarm'],
-    ['Got worse 2', 'Hallway, Coat shelf; Hallway, Lamp'],
-    ['Same rating, new note 1', 'Office, Mirror'],
-    ['Can’t be compared 1', 'Office, Walls'],
-    ['Got better 1', 'Office, Window'],
-    ['No change 1', 'Office, Desk'],
-    ['Not entered yet 1', 'Hallway, Door'],
+    ['Unsafe 0 of 1 decided', 'Hallway, Smoke alarm'],
+    ['Hallway 0 of 2 decided', 'Hallway, Coat shelf; Hallway, Lamp; Hallway, Door'],
+    ['Office 0 of 1 decided', 'Office, Mirror; Office, Desk; Office, Window; Office, Walls'],
   ])
+  expect(itemsIn(list().getByRole('region', { name: 'Office' })).slice(1).map(textOf)).toEqual(['Deskno change', 'Windowgot better', 'Wallscan’t compare'])
+
+  // A room's name leads to its first item without a decision.
+  await userEvent.click(list().getByRole('button', { name: /^Office 0 of 1/ }))
+  expect(within(screen.getByRole('article')).getByRole('heading', { level: 2 }).textContent).toBe('Mirror')
 })
 
 test('the place for a move-out photo is there until a photo is added, by click or by drop', async () => {

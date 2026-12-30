@@ -185,11 +185,11 @@ test('Review shows where to look, what to check and what the note already says',
 test('in Review, an added finding becomes a note and the item gets a label like any other', async () => {
   saved = [item(1, 'Hallway', 'Coat shelf', { outRating: 4, outPhotos: [photo('a')], photoCheck: checked([finding(1, 'a', 'Bracket hangs down')]) })]
   const user = open('review')
-  await screen.findByRole('heading', { name: /^No change/ })
+  await screen.findByText('No change.')
   await user.click(screen.getByRole('button', { name: 'Add finding 1 of Coat shelf to the note' }))
   expect(sent).toEqual([])
   await user.click(screen.getByRole('button', { name: 'Save note' }))
-  await screen.findByRole('heading', { name: /^Same rating, new note/ })
+  await screen.findByRole('group', { name: 'Your decision' })
   expect(sent[0].body).toEqual({ rating: 4, note: 'Bracket hangs down', couldNotCheck: false, addedFindings: [1] })
   expect(screen.getByText('Words were added to this note after a photo check.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Suggest a label for Coat shelf' })).toBeTruthy()
@@ -210,7 +210,7 @@ test('Review says what the underlined words are once there are any', async () =>
   const said = 'Underlined words are the first reading’s evidence.'
   saved = [item(1, 'Hallway', 'Lamp', { outRating: 2, outNote: 'Bent' })]
   open('review')
-  await screen.findByRole('heading', { name: /^Got worse/ })
+  await screen.findByRole('group', { name: 'Your decision' })
   expect(screen.queryByText(said)).toBeNull()
   cleanup()
   saved = saved.map((i) => ({ ...i, suggestion }))
