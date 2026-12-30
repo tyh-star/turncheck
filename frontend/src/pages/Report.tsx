@@ -1,5 +1,5 @@
 import { api } from '../api'
-import { Button, ErrorNotice, LabelTag, Notice, RatingText, Sheet } from '../parts/basics'
+import { Button, Cell, ErrorNotice, LabelTag, Notice, PHONE, RatingText, Sheet } from '../parts/basics'
 import { Credits } from '../parts/Credits'
 import { NoteText } from '../parts/NoteText'
 import { PhotoRow } from '../parts/Photos'
@@ -45,8 +45,8 @@ export function Report() {
             )}
           </p>
           {changed.length > 0 && (
-            <table className="mt-4 w-full border-collapse text-left">
-              <thead>
+            <table className={`mt-4 w-full border-collapse text-left max-sm:border-t max-sm:border-ink ${PHONE.table}`}>
+              <thead className={PHONE.head}>
                 <tr className="border-y border-ink text-[0.92rem]">
                   <th scope="col" className="py-1.5 pr-3 font-semibold">Room</th>
                   <th scope="col" className="py-1.5 pr-3 font-semibold">Item</th>
@@ -55,14 +55,14 @@ export function Report() {
                   <th scope="col" className="py-1.5 font-semibold">Label</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={PHONE.table}>
                 {changed.map((i) => (
-                  <tr key={i.id} className="break-inside-avoid border-b border-rule">
-                    <td className="py-1.5 pr-3">{i.room}</td>
-                    <th scope="row" className="py-1.5 pr-3 font-semibold">{i.name}</th>
-                    <td className="py-1.5 pr-3"><RatingText rating={i.inRating} missing="No rating" /></td>
-                    <td className="py-1.5 pr-3"><RatingText rating={i.outRating} missing="No rating" /></td>
-                    <td className="py-1.5">{i.decision ? LABEL_WORDS[i.decision.finalLabel] : 'Not decided'}{i.outcome === 'SAME' && i.decision && ' (same rating, new issue)'}</td>
+                  <tr key={i.id} className={`break-inside-avoid border-b border-rule ${PHONE.row}`}>
+                    <Cell wide className="py-1.5 pr-3">{i.room}</Cell>
+                    <Cell head wide className="py-1.5 pr-3 font-semibold">{i.name}</Cell>
+                    <Cell name="Move-in" className="py-1.5 pr-3"><RatingText rating={i.inRating} missing="No rating" /></Cell>
+                    <Cell name="Move-out" className="py-1.5 pr-3"><RatingText rating={i.outRating} missing="No rating" /></Cell>
+                    <Cell name="Label" wide className="py-1.5">{i.decision ? LABEL_WORDS[i.decision.finalLabel] : 'Not decided'}{i.outcome === 'SAME' && i.decision && ' (same rating, new issue)'}</Cell>
                   </tr>
                 ))}
               </tbody>

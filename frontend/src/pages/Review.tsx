@@ -60,7 +60,7 @@ export function Review() {
         <p className="max-w-[80ch] border-y border-ink py-2 font-semibold">{NOTICE}</p>
       </div>
 
-      <nav aria-label="Sections" className="sticky top-0 z-10 -mx-5 mb-8 flex gap-x-6 overflow-x-auto border-b border-ink bg-paper px-5 sm:-mx-10 sm:px-10">
+      <nav aria-label="Sections" className="mb-8 flex flex-wrap gap-x-6 border-b border-ink bg-paper sm:sticky sm:top-0 sm:z-10 sm:-mx-10 sm:flex-nowrap sm:overflow-x-auto sm:px-10">
         {sections.map((s) => (
           <a
             key={s.title}

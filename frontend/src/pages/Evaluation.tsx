@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type ApiError } from '../api'
-import { ErrorNotice, LabelTag, Notice, PageTitle, Sheet } from '../parts/basics'
+import { Cell, ErrorNotice, LabelTag, Notice, PageTitle, PHONE, Sheet } from '../parts/basics'
 import { NoteText } from '../parts/NoteText'
 import { PhotoResults } from '../parts/PhotoResults'
 import type { Label } from '../types'
@@ -181,28 +181,26 @@ function Heading({ children, count: n, small }: { children: ReactNode; count?: n
 function Table({ first, lines }: { first: string; lines: Line[] }) {
   const cell = 'py-2 pl-6 text-right tabular-nums'
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="border-collapse border-t-2 border-ink text-left">
-        <thead>
-          <tr className="border-b border-ink align-bottom">
-            <th scope="col" className="py-2 pr-6 font-semibold">{first}</th>
-            <th scope="col" className={`${cell} font-semibold`}>Cases</th>
-            <th scope="col" className={`${cell} font-semibold`}>AI matched the person</th>
-            <th scope="col" className={`${cell} font-semibold`}>Keyword rules matched the person</th>
+    <table className={`mt-4 border-collapse border-t-2 border-ink text-left ${PHONE.table}`}>
+      <thead className={PHONE.head}>
+        <tr className="border-b border-ink align-bottom">
+          <th scope="col" className="py-2 pr-6 font-semibold">{first}</th>
+          <th scope="col" className={`${cell} font-semibold`}>Cases</th>
+          <th scope="col" className={`${cell} font-semibold`}>AI matched the person</th>
+          <th scope="col" className={`${cell} font-semibold`}>Keyword rules matched the person</th>
+        </tr>
+      </thead>
+      <tbody className={PHONE.table}>
+        {lines.map((l) => (
+          <tr key={l.name} className={`${PHONE.row} ${l.name === 'Total' ? 'border-y-2 border-ink font-semibold' : 'border-b border-rule'}`}>
+            <Cell head wide className={`py-2 pr-6 ${l.name === 'Total' ? 'font-semibold' : 'font-normal max-sm:font-semibold'}`}>{l.name}</Cell>
+            <Cell name="Cases" wide className={cell}>{l.cases}</Cell>
+            <Cell name="AI matched the person" wide className={cell}>{l.ai}</Cell>
+            <Cell name="Keyword rules matched the person" wide className={cell}>{l.rules}</Cell>
           </tr>
-        </thead>
-        <tbody>
-          {lines.map((l) => (
-            <tr key={l.name} className={l.name === 'Total' ? 'border-y-2 border-ink font-semibold' : 'border-b border-rule'}>
-              <th scope="row" className={`py-2 pr-6 ${l.name === 'Total' ? 'font-semibold' : 'font-normal'}`}>{l.name}</th>
-              <td className={cell}>{l.cases}</td>
-              <td className={cell}>{l.ai}</td>
-              <td className={cell}>{l.rules}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

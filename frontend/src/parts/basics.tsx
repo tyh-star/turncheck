@@ -45,6 +45,20 @@ export function RatingText({ rating, missing }: { rating: number | null; missing
   )
 }
 
+/** Classes for a table that becomes one short block for each row on a phone. */
+export const PHONE = { table: 'max-sm:block', head: 'max-sm:hidden', row: 'max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:py-2.5' }
+
+/** A table cell that says its own column name on a phone, where the heading row isn't shown. */
+export function Cell({ name, head = false, wide = false, className = '', children }: { name?: string; head?: boolean; wide?: boolean; className?: string; children: ReactNode }) {
+  const Tag = head ? 'th' : 'td'
+  return (
+    <Tag scope={head ? 'row' : undefined} className={`${className} max-sm:block max-sm:min-w-0 max-sm:p-0 max-sm:text-left ${wide ? 'max-sm:col-span-2' : ''}`}>
+      {name && <span className="font-normal text-soft sm:hidden">{name}: </span>}
+      {children}
+    </Tag>
+  )
+}
+
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 'done'; children: ReactNode }) {
   const look = { info: 'border-soft', error: 'border-alarm', done: 'border-pen' }[tone]
   return (

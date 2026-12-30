@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { api } from '../api'
 import { AddItem } from '../parts/AddItem'
-import { Button, ErrorNotice, Notice, PageTitle, RatingText, Sheet } from '../parts/basics'
+import { Button, Cell, ErrorNotice, Notice, PageTitle, PHONE, RatingText, Sheet } from '../parts/basics'
 import { StandInNote } from '../parts/Credits'
 import { NoteText } from '../parts/NoteText'
 import { PhotoEditor } from '../parts/Photos'
@@ -99,9 +99,9 @@ function Record() {
         {view.rooms.map((room) => (
           <section key={room.name} aria-labelledby={`room-${room.name}`}>
             <h2 id={`room-${room.name}`} className="font-serif text-[1.45rem] font-semibold">{room.name}</h2>
-            <div className="overflow-x-auto">
-              <table className="mt-1 w-full min-w-[760px] table-fixed border-collapse text-left align-top">
-                <thead>
+            <div className="sm:overflow-x-auto">
+              <table className={`mt-1 w-full border-collapse text-left align-top max-sm:border-t max-sm:border-ink sm:min-w-[760px] sm:table-fixed ${PHONE.table}`}>
+                <thead className={PHONE.head}>
                   <tr className="border-y border-ink text-[0.9rem]">
                     <th scope="col" className="w-10 py-1.5 font-semibold">No.</th>
                     <th scope="col" className="w-[21%] py-1.5 pr-3 font-semibold">What to check</th>
@@ -111,18 +111,18 @@ function Record() {
                     <th scope="col" className="w-[23%] py-1.5 font-semibold">Move-in photos</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className={PHONE.table}>
                   {room.items.map((item) => (
-                    <tr key={item.id} className="border-b border-rule align-top">
-                      <td className="py-3 text-soft tabular-nums">{item.number}</td>
-                      <th scope="row" className="py-3 pr-3 font-semibold">
+                    <tr key={item.id} className={`border-b border-rule align-top ${PHONE.row}`}>
+                      <Cell name="Item" className="py-3 text-soft tabular-nums" wide>{item.number}</Cell>
+                      <Cell head wide className="py-3 pr-3 font-semibold">
                         {item.name}
                         {item.addedByHand && <span className="block text-[0.88rem] font-normal text-soft">Added in TurnCheck</span>}
-                      </th>
-                      <td className="py-3 pr-3">{item.age || <span className="text-soft">Not given</span>}</td>
-                      <td className="py-3 pr-3"><RatingText rating={item.inRating} missing="Missing" /></td>
-                      <td className="py-3 pr-3"><NoteText text={item.inNote} /></td>
-                      <td className="py-3"><PhotoEditor item={item} date="MOVE_IN" locked={locked} /></td>
+                      </Cell>
+                      <Cell name="Age at move-in" wide className="py-3 pr-3">{item.age || <span className="text-soft">Not given</span>}</Cell>
+                      <Cell name="Rating" wide className="py-3 pr-3"><RatingText rating={item.inRating} missing="Missing" /></Cell>
+                      <Cell wide className="py-3 pr-3"><NoteText text={item.inNote} /></Cell>
+                      <Cell wide className="py-3 max-sm:pt-1.5!"><PhotoEditor item={item} date="MOVE_IN" locked={locked} /></Cell>
                     </tr>
                   ))}
                 </tbody>
