@@ -209,7 +209,9 @@ No AI answer in the app is mocked: every suggestion and every photo finding come
 
 ## How it was built
 
-Claude Code wrote the code. Codex wrote the test cases, the keyword rules and both scorers, and tested the app as an independent reviewer. Claude also helped to plan, designed the look of the screens and wrote its code, found and cropped the photos and helped to write the video script. Codex made a second design; the final one took two ideas from it: both photos at the same height and page numbers in the printed report. One person made every decision, chose the design, labelled the 30 cases and marked the 18 photos.
+Claude Code wrote the code. Codex wrote the test cases, the keyword rules and both scorers, and tested the app as an independent reviewer. Claude also helped to plan, designed the look of the screens and wrote its code, and found and cropped the photos. Codex made a second design; the final one took two ideas from it: both photos at the same height and page numbers in the printed report. One person made every decision, chose the design, labelled the 30 cases and marked the 18 photos.
+
+The video is spoken by a person. OpenAI's GPT wrote most of the words and Claude the rest. The pictures come from a script that clicks through the running app, with live AI answers. Waiting time is cut, and what was entered off camera is marked. Claude wrote the script, cut the pictures, reduced the noise in the voice and added the subtitles.
 
 Libraries: Java 21, Spring Boot, Apache POI, H2, the Anthropic Java SDK, React, TypeScript, Vite and Tailwind CSS.
 
