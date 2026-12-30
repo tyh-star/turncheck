@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type ApiError } from '../api'
+import { AiAnswer } from '../parts/AiAnswer'
 import { ErrorNotice, PageTitle, Sheet } from '../parts/basics'
 import { useInspection } from '../state'
 import type { LoggedAttempt } from '../types'
@@ -65,7 +66,7 @@ export function CheckLog() {
             </div>
             <div className="min-w-0 space-y-2">
               {a.failures.length > 0 && <ul className="list-disc space-y-1 pl-5">{a.failures.map((f) => <li key={f.detail}>{f.detail}</li>)}</ul>}
-              {a.rawOutput && <pre className="border border-rule bg-tint p-3 text-[0.88rem] whitespace-pre-wrap [overflow-wrap:anywhere]">{a.rawOutput}</pre>}
+              {a.rawOutput && <AiAnswer raw={a.rawOutput} />}
             </div>
           </article>
         ))}

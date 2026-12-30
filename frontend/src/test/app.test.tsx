@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
 import type { Item, PhotoCredit } from '../types'
-import { decided, inspection, item, photo } from './inspection'
+import { checked, decided, finding, inspection, item, photo } from './inspection'
 
 /** Stands in for the server: it keeps the saved items and answers like the real one. */
 let saved: Item[] = []
@@ -155,6 +155,26 @@ test('photos are called stand-ins only when they are', async () => {
     expect(screen.queryAllByRole('heading', { name: 'Photo credits' })).toHaveLength(standIn ? 1 : 0)
     cleanup()
   }
+})
+
+test('a decided item is one line in Review until it is shown again or has an open finding', async () => {
+  const look = { outRating: 2, outNote: 'Bent', outPhotos: [photo('a')] }
+  saved = [
+    item(1, 'Hallway', 'Coat shelf', { ...look, decision: decided('DAMAGE') }),
+    item(2, 'Hallway', 'Lamp', look),
+    item(3, 'Office', 'Desk', { ...look, decision: decided('DAMAGE'), photoCheck: checked([finding(1, 'a', 'Dark smudge')]) }),
+  ]
+  window.location.hash = '#/review'
+  render(<App />)
+  const user = userEvent.setup()
+  const heading = (await screen.findByRole('heading', { name: 'Hallway, Coat shelf' })).parentElement!
+  expect(textOf(heading)).toBe('Hallway, Coat shelfDamageShow')
+  expect(screen.getAllByRole('article').map((a) => a.querySelector('h3')!.textContent)).toEqual(['Lamp', 'Desk'])
+
+  await user.click(screen.getByRole('button', { name: 'Show Hallway, Coat shelf' }))
+  expect(within(screen.getByRole('article', { name: 'Coat shelf' })).getByText('Bent')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Hide Hallway, Coat shelf' }))
+  expect(screen.queryByRole('article', { name: 'Coat shelf' })).toBeNull()
 })
 
 test('the review page has one row of links to its sections, with their counts', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type ApiError } from '../api'
+import { AiAnswer } from '../parts/AiAnswer'
 import { Cell, ErrorNotice, LabelTag, Notice, PageTitle, PHONE, Sheet } from '../parts/basics'
 import { NoteText } from '../parts/NoteText'
 import { PhotoResults } from '../parts/PhotoResults'
@@ -134,9 +135,7 @@ function Shown({ results }: { results: Results }) {
             <h3 className="font-serif text-[1.2rem] font-semibold">{itemName(r.id)}</h3>
             <p>{REJECTED[r.id]?.(r.check) ?? 'This reading was not used.'}</p>
             <p className="text-soft">What the check reported: {r.check}</p>
-            <pre className="border border-rule bg-tint px-3 py-2 text-[0.85rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {typeof r.raw_output === 'string' ? r.raw_output : JSON.stringify(r.raw_output, null, 2)}
-            </pre>
+            <AiAnswer raw={r.raw_output} />
           </article>
         ))}
       </section>

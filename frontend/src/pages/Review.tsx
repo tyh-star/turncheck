@@ -188,7 +188,21 @@ function agreedQuotes(item: Item): string[] | undefined {
   return agreed ? suggestion.readings[0].quotes : undefined
 }
 
+/** A decided item with no open finding is one line, so the list gets shorter as the person works. */
 function Record({ item }: { item: Item }) {
+  const [shown, setShown] = useState(false)
+  if (!item.decision || openFindings(item).length > 0) return <FullRecord item={item} />
+  if (shown) return <FullRecord item={item} onHide={() => setShown(false)} />
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 border-b border-rule py-1.5">
+      <h3 id={`item-${item.id}`} className="scroll-mt-16 font-serif text-[1.1rem] font-semibold">{item.room}, {item.name}</h3>
+      <LabelTag label={item.decision.finalLabel} by="person" />
+      <Button kind="quiet" className="ml-auto" aria-expanded={false} aria-label={`Show ${item.room}, ${item.name}`} onClick={() => setShown(true)}>Show</Button>
+    </div>
+  )
+}
+
+function FullRecord({ item, onHide }: { item: Item; onHide?: () => void }) {
   const quotes = agreedQuotes(item)
   const split = item.suggestion?.status === 'READINGS_DIFFER'
   return (
@@ -198,7 +212,8 @@ function Record({ item }: { item: Item }) {
       aria-labelledby={`item-${item.id}`}
       className={`grid gap-x-4 border-b border-rule py-6 lg:grid-cols-[1fr_1fr_350px] lg:grid-rows-[repeat(6,auto)_1fr] lg:gap-x-8 ${openFindings(item).length === 0 ? 'max-lg:grid-cols-2' : ''}`}
     >
-      <header className="col-span-full">
+      <header className="relative col-span-full">
+        {onHide && <Button kind="quiet" className="absolute top-0 right-0" aria-expanded aria-label={`Hide ${item.room}, ${item.name}`} onClick={onHide}>Hide</Button>}
         <h3 id={`item-${item.id}`} className="scroll-mt-16 font-serif text-[1.25rem] font-semibold">
           {item.name}
           {item.unsafe && <span className="ml-3 border-2 border-alarm px-2 py-0.5 font-sans text-base font-semibold text-alarm">Unsafe</span>}
