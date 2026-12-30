@@ -101,8 +101,9 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
     setStatus('saving')
     try {
       setView(await api.saveMoveOut(item.id, entry))
-      setStatus(pending.current ? 'waiting' : 'idle')
-      setDraft((d) => ({ ...d, addedFindings: [] }))
+      // Something typed or added meanwhile has set its own status.
+      if (!pending.current) setStatus('idle')
+      setDraft((d) => ({ ...d, addedFindings: d.addedFindings.filter((f) => !entry.addedFindings.includes(f)) }))
       setError('')
     } catch (e) {
       pending.current ??= entry
@@ -121,7 +122,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
     }
   }, [save])
 
-  // A changed note clears the findings. So while there are any, or the photo is being read, it waits for the person.
+  // A changed note can clear the findings. So while there are any, or the photo is being read, it waits for the person.
   const deciding = item.checkingPhotos || findings.length > 0
   useEffect(() => {
     if (status === 'held' && !deciding) void save()
@@ -217,7 +218,7 @@ function Entry({ item, locked }: { item: Item; locked: boolean }) {
       )}
       {status === 'held' && !item.checkingPhotos && (
         <div className="space-y-2">
-          <p>{savingClears(item, draft.addedFindings) ?? 'Edit the note if you like, then save it.'}</p>
+          <p>{savingClears(item, draft.addedFindings, draft.note) ?? 'Edit the note if you like, then save it.'}</p>
           <div className="flex flex-wrap gap-2">
             <Button kind="primary" onClick={save}>Save note</Button>
             <Button onClick={() => change({ ...draft, note: item.outNote, addedFindings: [] }, 0)}>Cancel</Button>

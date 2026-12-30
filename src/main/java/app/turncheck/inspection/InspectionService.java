@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -155,7 +156,10 @@ public class InspectionService {
                 for (long finding : addedFindings) {
                     fromPhotoCheck |= store.settleFinding(itemId, finding, FindingState.ADDED);
                 }
-                store.clearPhotoCheck(itemId); // The findings were made for the old note.
+                // The findings were made for the old note. They still hold when every word of it is still there.
+                if (!onlyAddsWords(before.outNote(), cleanNote)) {
+                    store.clearPhotoCheck(itemId);
+                }
             }
             store.saveMoveOut(itemId, status, rating, cleanNote, fromPhotoCheck && !cleanNote.isEmpty());
             // A label belongs to the entry it was chosen for. If the entry changes, both must be made again.
@@ -164,6 +168,11 @@ public class InspectionService {
             }
             return null;
         }, x -> { });
+    }
+
+    /** Whether the whole old note is still in the new one, word for word. "Dust" is not in "Dusty". */
+    static boolean onlyAddsWords(String oldNote, String newNote) {
+        return oldNote.isEmpty() || Pattern.compile("(?<!\\S)" + Pattern.quote(oldNote) + "(?=[.,;:!?]*(\\s|\\z))").matcher(newNote).find();
     }
 
     // ---- 3. suggestions and decisions ----

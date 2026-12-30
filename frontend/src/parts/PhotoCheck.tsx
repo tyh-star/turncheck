@@ -18,6 +18,15 @@ export function withWords(note: string, words: string): string {
   return before ? `${before}${/[.!?;,:]$/.test(before) ? '' : '.'} ${words}` : words
 }
 
+/** Whether the whole old note is still in the new one, word for word. The server uses the same rule. */
+export function onlyAddsWords(oldNote: string, newNote: string): boolean {
+  if (oldNote === '') return true
+  for (let at = newNote.indexOf(oldNote); at >= 0; at = newNote.indexOf(oldNote, at + 1)) {
+    if (/(^|\s)$/.test(newNote.slice(0, at)) && /^[.,;:!?]*(\s|$)/.test(newNote.slice(at + oldNote.length))) return true
+  }
+  return false
+}
+
 /** Above the box, or beside it when there is no room above. */
 const tagPlace = ({ x, y, w }: PhotoFinding['box']) =>
   y >= 0.12 ? '-left-1 bottom-full mb-1' : x + w < 0.85 ? '-top-1 left-full ml-1' : '-top-1 right-full mr-1'
@@ -59,7 +68,7 @@ export function PhotoCheck({ item, added, onAdd, beforeCheck }: {
   const locked = view.finalizedAt !== null
   if (outPhotos.length === 0 || (locked && !check)) return null
 
-  const open = openFindings(item)
+  const shown = check?.findings.filter((f) => f.state !== 'CLOSED') ?? []
   const start = async () => {
     await beforeCheck?.()
     await run(() => api.checkPhotos(item.id))
@@ -72,9 +81,9 @@ export function PhotoCheck({ item, added, onAdd, beforeCheck }: {
         <>
           <Result item={item} />
           <ol className="space-y-4">
-            {open.map((finding) => (
-              <Finding key={finding.id} item={item} finding={finding}>
-                {locked ? null : added.includes(finding.id) ? <p className="font-semibold">In the note, not saved yet.</p> : (
+            {shown.map((finding) => (
+              <Finding key={finding.id} item={item} finding={finding} inDraft={added.includes(finding.id)}>
+                {!locked && (
                   <div className="flex flex-wrap gap-2">
                     <Button onClick={() => onAdd(finding)} aria-label={`Add finding ${finding.number} of ${item.name} to the note`}>Add to note</Button>
                     <Button
@@ -123,7 +132,7 @@ function Result({ item }: { item: Item }) {
     <div role="status" className="space-y-1">
       <p className="font-semibold">
         {findings.length === 0 ? 'The AI saw nothing to look at more closely. It can miss things.'
-          : openFindings(item).length === 0 ? 'You have closed every finding.'
+          : openFindings(item).length === 0 ? 'Every finding is added or closed.'
           : `The AI points to ${count(openFindings(item).length, 'place')}. Look for yourself.`}
       </p>
       {status === 'ONE_READING' && <p>Only one of the two readings gave a result. The other one: {message}</p>}
@@ -135,26 +144,33 @@ function Result({ item }: { item: Item }) {
   )
 }
 
-function Finding({ item, finding, children }: { item: Item; finding: PhotoFinding; children: ReactNode }) {
+/** @param inDraft its words are in the note that is being edited */
+function Finding({ item, finding, inDraft, children }: { item: Item; finding: PhotoFinding; inDraft: boolean; children: ReactNode }) {
   const photo = item.outPhotos.findIndex((p) => p.id === finding.photoId)
+  const saved = finding.state === 'ADDED'
   return (
     <li className="flex gap-3">
       <span className="h-6 bg-ink px-1.5 leading-6 font-semibold text-white">{finding.number}</span>
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-semibold">{item.outPhotos.length > 1 && `Photo ${photo + 1}: `}{finding.seen}</p>
-        <p><span className="text-soft">Check:</span> {finding.check}</p>
-        <p>
-          {finding.noteQuote ? <>Already in the note: <span className="font-serif">“{finding.noteQuote}”</span></> : 'Not in the note'}
-        </p>
-        {finding.readings === 1 && item.photoCheck!.status === 'BOTH_READINGS' && <p className="text-soft">Only one reading saw this</p>}
-        <div className="pt-1">{children}</div>
+        {!saved && <p><span className="text-soft">Check:</span> {finding.check}</p>}
+        {saved || inDraft ? <p className="font-semibold">{saved ? 'Added to the note.' : 'In the note, not saved yet.'}</p> : (
+          <>
+            <p>
+              {finding.noteQuote ? <>Already in the note: <span className="font-serif">“{finding.noteQuote}”</span></> : 'Not in the note'}
+            </p>
+            {finding.readings === 1 && item.photoCheck!.status === 'BOTH_READINGS' && <p className="text-soft">Only one reading saw this</p>}
+            <div className="pt-1">{children}</div>
+          </>
+        )}
       </div>
     </li>
   )
 }
 
 /** What saving the edited note does to the findings that are still open. */
-export function savingClears(item: Item, added: number[]): string | null {
+export function savingClears(item: Item, added: number[], note: string): string | null {
+  if (onlyAddsWords(item.outNote, note.trim())) return null
   const left = openFindings(item).filter((f) => !added.includes(f.id)).length
-  return left === 0 ? null : `Saving also clears the ${left === 1 ? 'finding' : `${left} findings`} you haven’t used, because the note changed.`
+  return left === 0 ? null : `Saving also clears the ${left === 1 ? 'finding' : `${left} findings`} you haven’t used, because the old note changed.`
 }

@@ -329,8 +329,36 @@ class InspectionApiTest {
         assertTrue(item(view, 5).get("needsDecision").asBoolean());
         assertEquals("COMPARE_NOTES", item(view, 5).get("job").asString());
         assertTrue(item(view, 5).get("outNoteFromPhotoCheck").asBoolean());
-        assertTrue(item(view, 5).get("photoCheck").isNull(), "the findings were made for the old note");
-        assertFalse(item(entry(5, 4, "", false), 5).get("outNoteFromPhotoCheck").asBoolean());
+        assertEquals("ADDED", item(view, 5).get("photoCheck").get("findings").get(0).get("state").asString());
+        assertEquals(0, view.get("photoChecks").get("openFindings").asInt());
+        view = entry(5, 4, "", false);
+        assertFalse(item(view, 5).get("outNoteFromPhotoCheck").asBoolean());
+        assertTrue(item(view, 5).get("photoCheck").isNull(), "the findings were made for a note that is gone");
+    }
+
+    @Test
+    void addingOneFindingKeepsTheOthers() throws Exception {
+        entry(1, 2, "Bracket bent", false);
+        addPhoto(1, "MOVE_OUT");
+        String quoting = mark("move_out_1", 0, "Bent bracket").replace("\"note_quote\":null", "\"note_quote\":\"Bracket bent\"");
+        script().photoAnswer(1, look("no_move_in_photo", quoting, mark("move_out_1", 50, "Dark smudge")))
+                .photoAnswer(2, look("no_move_in_photo"));
+        JsonNode findings = item(checkPhotos(1), 1).get("photoCheck").get("findings");
+        int smudge = findings.get(0).get("seen").asString().equals("Dark smudge") ? 0 : 1;
+        decide(200, 1, "DAMAGE", "");
+
+        JsonNode view = send(200, put("/api/items/" + id(1) + "/move-out").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":2,\"note\":\"Bracket bent. Dark smudge\",\"couldNotCheck\":false,\"addedFindings\":["
+                        + findings.get(smudge).get("id").asLong() + "]}"));
+        findings = item(view, 1).get("photoCheck").get("findings");
+        assertEquals("ADDED", findings.get(smudge).get("state").asString());
+        assertEquals("OPEN", findings.get(1 - smudge).get("state").asString());
+        assertEquals("Bracket bent", findings.get(1 - smudge).get("noteQuote").asString());
+        assertEquals(1, view.get("photoChecks").get("openFindings").asInt());
+        assertTrue(item(view, 1).get("decision").isNull(), "the label was chosen for the old note");
+
+        assertFalse(item(entry(1, 2, "Seen today: Bracket bent. Dark smudge, left", false), 1).get("photoCheck").isNull(), "only words added");
+        assertTrue(item(entry(1, 2, "Seen today: Brackets bent. Dark smudge, left", false), 1).get("photoCheck").isNull(), "a word changed");
     }
 
     @Test
@@ -338,7 +366,7 @@ class InspectionApiTest {
         entry(1, 2, "Bent", false);
         addPhoto(1, "MOVE_OUT");
         List<org.junit.jupiter.api.function.Executable> changes = List.of(
-                () -> entry(1, 2, "Bent and loose", false),
+                () -> entry(1, 2, "Loose", false),
                 () -> addPhoto(1, "MOVE_IN"),
                 () -> send(200, delete("/api/photos/" + item(view(), 1).get("inPhotos").get(0).get("id").asString())));
         for (int i = 0; i < changes.size(); i++) {

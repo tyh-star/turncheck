@@ -306,7 +306,7 @@ function MoveOutSide({ item, quotes }: { item: Item; quotes?: string[] }) {
           className="mt-1 block w-full rounded-[3px] border border-ink/55 bg-paper px-3 py-2 font-serif text-[1.08rem]"
         />
       </label>
-      {savingClears(item, draft.added) && <p>{savingClears(item, draft.added)}</p>}
+      {savingClears(item, draft.added, draft.note) && <p>{savingClears(item, draft.added, draft.note)}</p>}
       {cleared && <p>Saving also clears the {cleared} of this item, because they were made for the old note.</p>}
       <div className="flex gap-2">
         <Button kind="primary" disabled={busy} onClick={save}>Save note</Button>

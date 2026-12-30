@@ -88,7 +88,7 @@ Each reading is checked on the server before anyone sees it:
 - Nothing is called new unless the move-in and move-out photos show the same spot.
 - What the AI says about the photos fits the record. For example, it can't claim the same spot when there is no move-in photo.
 
-An answer that fails is sent back once, as with the labels. Every rejected answer stays in the AI check log. If one reading fails, the app shows the other one and says so. When the note or a photo changes, the findings for that item are cleared.
+An answer that fails is sent back once, as with the labels. Every rejected answer stays in the AI check log. If one reading fails, the app shows the other one and says so. Words added to the note keep the other findings of that item. When its old words or a photo change, the findings are cleared.
 
 ### How well it works
 

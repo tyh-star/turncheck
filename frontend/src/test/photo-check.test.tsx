@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
+import { onlyAddsWords } from '../parts/PhotoCheck'
 import type { Inspection, Item } from '../types'
 import { checked, finding, inspection, item, photo } from './inspection'
 
@@ -26,7 +27,8 @@ beforeEach(() => {
     if (rest === 'move-out') {
       change((i) => ({
         outRating: body.rating, outNote: body.note,
-        photoCheck: body.note === i.outNote ? i.photoCheck : null,
+        photoCheck: i.photoCheck && onlyAddsWords(i.outNote, body.note)
+          ? { ...i.photoCheck, findings: i.photoCheck.findings.map((f) => (body.addedFindings.includes(f.id) ? { ...f, state: 'ADDED' } : f)) } : null,
         outNoteFromPhotoCheck: i.outNoteFromPhotoCheck || body.addedFindings.length > 0,
       }))
     }
@@ -50,6 +52,7 @@ const open = (page: string) => {
   return userEvent.setup()
 }
 const outlines = () => [...document.querySelectorAll<HTMLElement>('[data-outline]')]
+const findingTexts = () => within(screen.getByRole('region', { name: 'Photo check of Coat shelf' })).getAllByRole('listitem').map((li) => li.textContent!)
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 test('nothing is sent to the AI before the button is pressed', async () => {
@@ -75,12 +78,61 @@ test('on the phone, an added finding waits in the note until the person saves it
   await user.tab()
   await wait(900)
   expect(sent).toEqual([])
-  expect(screen.getByText(/clears the finding you haven’t used/)).toBeTruthy()
+  expect(screen.queryByText(/Saving also clears/)).toBeNull()
+  const [first, second] = findingTexts()
+  expect(first).toContain('In the note, not saved yet.')
+  expect(first).not.toContain('Not in the note')
+  expect(second).toContain('Not in the note')
 
   await user.click(screen.getByRole('button', { name: 'Save note' }))
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0].body).toMatchObject({ rating: 4, note: 'Dusty. Bracket hangs down on the left', addedFindings: [1] })
+  await waitFor(() => expect(findingTexts()[0]).toContain('Added to the note.'))
+  expect(outlines().map((o) => o.dataset.outline)).toEqual(['2'])
+
+  await user.click(screen.getByRole('button', { name: 'Add finding 2 of Coat shelf to the note' }))
+  await user.click(screen.getByRole('button', { name: 'Save note' }))
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[1].body).toMatchObject({ note: 'Dusty. Bracket hangs down on the left. Dark smudge', addedFindings: [2] })
+  expect(await screen.findByText('Every finding is added or closed.')).toBeTruthy()
+  expect(outlines()).toEqual([])
+})
+
+test('changing the old note clears the findings, and the page says so first', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', {
+    outRating: 4, outNote: 'Dusty', outPhotos: [photo('a')], photoCheck: checked([finding(1, 'a', 'Bracket hangs down'), finding(2, 'a', 'Dark smudge')]),
+  })]
+  const user = open('move-out/Hallway')
+  await user.click(await screen.findByRole('button', { name: 'Add finding 1 of Coat shelf to the note' }))
+  const note = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Note' })
+  await user.clear(note)
+  await user.type(note, 'Clean. Bracket hangs down')
+  expect(screen.getByText(/Saving also clears the finding you haven’t used, because the old note changed/)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Save note' }))
   await waitFor(() => expect(outlines()).toEqual([]))
+  expect(saved[0].photoCheck).toBeNull()
+})
+
+test('in Review, a finding that quotes the old note stays when another one is added', async () => {
+  saved = [item(1, 'Hallway', 'Coat shelf', {
+    outRating: 3, outNote: 'Bracket bent', outPhotos: [photo('a')],
+    photoCheck: checked([finding(1, 'a', 'Bent bracket', { noteQuote: 'Bracket bent' }), finding(2, 'a', 'Dark smudge')]),
+  })]
+  const user = open('review')
+  await user.click(await screen.findByRole('button', { name: 'Add finding 2 of Coat shelf to the note' }))
+  expect(screen.queryByText(/Saving also clears/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Save note' }))
+  await waitFor(() => expect(saved[0].outNote).toBe('Bracket bent. Dark smudge'))
+  await waitFor(() => expect(findingTexts()[1]).toContain('Added to the note.'))
+  expect(findingTexts()[0]).toContain('Already in the note: “Bracket bent”')
+  expect(outlines().map((o) => o.dataset.outline)).toEqual(['1'])
+})
+
+test('only whole words count as the old note', () => {
+  for (const after of ['Dust', 'Dust.', 'Dust, and a dent', 'Dent. Dust', 'Old Dust everywhere']) expect(onlyAddsWords('Dust', after), after).toBe(true)
+  for (const after of ['Dusty', 'Sawdust', 'Dirt', '', 'Dust-free']) expect(onlyAddsWords('Dust', after), after).toBe(false)
+  expect(onlyAddsWords('2 cm', '12 cm')).toBe(false)
+  expect(onlyAddsWords('', 'Dust')).toBe(true)
 })
 
 test('on the phone, cancelling keeps the old note and the findings', async () => {
