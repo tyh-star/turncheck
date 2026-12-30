@@ -174,7 +174,7 @@ function Toolbar() {
   const { run, busy, error } = useAction()
   const final = view.finalizedAt !== null
   return (
-    <div className="mx-auto max-w-[70rem] space-y-3 px-5 py-5 sm:px-0 print:hidden">
+    <div className="mx-auto max-w-[70rem] space-y-3 px-5 py-5 sm:px-14 min-[77rem]:px-0 print:hidden">
       {!final && view.photoChecks.openFindings > 0 && (
         <p>
           {count(view.photoChecks.openFindings, 'photo finding')} still open. The report doesn’t show {view.photoChecks.openFindings === 1 ? 'it' : 'them'}.{' '}
